@@ -1,0 +1,35 @@
+# feat: Fasse im Imperativ zusammen 50Z kein Punkt
+#
+# Erkläre was und warum, nicht wie, Ende nach 72 Zeichen, das ist hier:#
+#
+#
+#type[(scope)][!]: Kurzbeschreibung
+#                                        # Leerzeile
+#[Body]
+#                                        # Leerzeile
+#[Footer]
+#
+# Bsp: feat: add email notifications on new direct messages
+# Types
+#    feat!     MAJOR+, breaking change
+#    feat      MINOR+, adding or removing a new feature API relevant change
+#    fix       PATCH+, fixing a bug of a preceded feat commit API relevant changes
+#    build     changing build components like build tool, dependencies,version,
+#    chore     Miscellaneous commits e.g. modifying .gitignore, updating dependencies
+#    ci        changing continous integration files
+#    docs      chaning documentation only
+#    perf      improving performance
+#    refactor  rewriting/restructuring your code, not changing API behaviour
+#    revert    reverting a previous commit
+#    style     changing style - white-space, formatting, semi-colons,
+#    test      adding missing tests or correcting existing tests
+#    ops       changing operational like  deployment, backup, recovery, infrastr
+#
+#Breaking Changes Indicator ! before the : in the subject
+#e.g. feat(api)!: remove status endpoint
+#e.g. build!: use Java instead of Python
+#
+#Footer
+#The footer should contain any information about Breaking Changes and is also
+#the place to reference Issues that this commit refers to.
+
