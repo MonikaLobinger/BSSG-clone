@@ -228,9 +228,6 @@ BSSG/
 │   ├── list.sh                    # Lists posts, pages, drafts, tags
 │   ├── backup.sh                  # Backup functionality
 │   ├── restore.sh                 # Restore functionality
-│   ├── theme.sh                   # Theme management and processing (legacy helper)
-│   ├── template.sh                # Template processing utilities (legacy helper)
-│   └── css.sh                     # CSS generation utilities (legacy helper)
 ├── src/                           # Source directory for markdown posts (Configurable: $SRC_DIR)
 │   └── *.md                       # Markdown posts
 ├── pages/                         # Source directory for static pages (Configurable: $PAGES_DIR)

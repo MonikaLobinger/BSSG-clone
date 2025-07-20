@@ -56,22 +56,6 @@ elif [ -v BSSG_LCONF ] && [ -n "${BSSG_LCONF}" ]; then
 fi
 # --- Configuration Override Logic --- END ---
 
-# Load configuration (DEPRECATED - Moved to config_loader.sh)
-# CONFIG_FILE="config.sh"
-# if [ -f "$CONFIG_FILE" ]; then
-#     source "$CONFIG_FILE"
-# else
-#     echo "Error: Configuration file '$CONFIG_FILE' not found"
-#     exit 1
-# fi
-
-# Load local configuration overrides if they exist (DEPRECATED - Moved to config_loader.sh)
-# LOCAL_CONFIG_FILE="config.sh.local"
-# if [ -f "$LOCAL_CONFIG_FILE" ]; then
-#     source "$LOCAL_CONFIG_FILE"
-#     echo "Local configuration loaded from $LOCAL_CONFIG_FILE"
-# fi
-
 # --- Centralized Configuration Loading --- START ---
 # Source the config loader script EARLY to set defaults, load configs, and expand paths.
 # It handles config.sh, config.sh.local, and site-specific configs sourced via core local file.

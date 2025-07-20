@@ -2,6 +2,7 @@ output/*
 static/*
 drafts/*
 backup/*
+my*.sh
 Markdown.pl
 debug.txt
 config.sh.local
