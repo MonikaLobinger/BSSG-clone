@@ -4,6 +4,8 @@
 # Handles the creation of yearly and monthly archive pages and the main archive index.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE ge.._archives.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_archives.sh"; exit 1; }
@@ -60,7 +62,7 @@ _check_archive_index_rebuild_needed() {
     # --- End Content-based Check ---
 
     if [ -n "$rebuild_reason" ]; then
-        echo -e "${YELLOW}Main archive index rebuild needed: $rebuild_reason${NC}" >&2 # Debug
+        if((VERBOSE)); then echo -e "${YELLOW}Main archive index rebuild needed: $rebuild_reason${NC}" >&2; fi # Debug
         return 0 # Needs rebuild
     else
         # No message here - generate_archive_pages will print the skipping message if needed.
@@ -74,7 +76,7 @@ _generate_main_archive_index() {
     local archive_index_file="$CACHE_DIR/archive_index.txt"
     local archives_index_page="$OUTPUT_DIR/archives/index.html"
 
-    echo "Generating main archive index page: $archives_index_page" >&2 # Debug
+    if((VERBOSE)); then echo "Generating main archive index page: $archives_index_page" >&2; fi # Debug
 
     # Create archives directory if it doesn't exist
     mkdir -p "$(dirname "$archives_index_page")"
@@ -203,7 +205,7 @@ _generate_main_archive_index() {
 
     } > "$archives_index_page"
 
-    echo -e "Generated ${GREEN}$archives_index_page${NC}"
+    if((VERBOSE)); then echo -e "Generated ${GREEN}$archives_index_page${NC}"; fi
 }
 
 # Generate the index page for a specific year (archives/YYYY/index.html)
@@ -213,7 +215,7 @@ _generate_year_index() {
     local archive_index_file="$CACHE_DIR/archive_index.txt"
     local year_index_page="$OUTPUT_DIR/archives/$year/index.html"
 
-    echo "Generating year index page: $year_index_page" >&2 # Debug
+    if((VERBOSE)); then echo "Generating year index page: $year_index_page" >&2; fi # Debug
 
     mkdir -p "$(dirname "$year_index_page")"
 
@@ -277,7 +279,7 @@ _generate_year_index() {
 
     } > "$year_index_page"
 
-    echo -e "Generated ${GREEN}$year_index_page${NC}"
+    if((VERBOSE)); then echo -e "Generated ${GREEN}$year_index_page${NC}"; fi
 }
 
 
@@ -288,7 +290,7 @@ process_single_month() {
     local archive_index_file="$CACHE_DIR/archive_index.txt"
     local month_index_page="$OUTPUT_DIR/archives/$year/$month_num/index.html"
 
-    echo "Processing month archive: $year-$month_num -> $month_index_page" >&2 # Debug
+    if((VERBOSE)); then echo "Processing month archive: $year-$month_num -> $month_index_page" >&2; fi # Debug
 
     mkdir -p "$(dirname "$month_index_page")"
 
@@ -414,7 +416,7 @@ EOF
 
     } > "$month_index_page"
 
-    echo -e "Generated ${GREEN}$month_index_page${NC}"
+    if((VERBOSE)); then echo -e "Generated ${GREEN}$month_index_page${NC}"; fi
 
 }
 
@@ -432,7 +434,7 @@ _process_single_month_parallel_wrapper() {
 # Main Archive Generation Orchestrator
 # ==============================================================================
 generate_archive_pages() {
-    echo -e "${YELLOW}Processing archive pages...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Processing archive pages...${NC}"; fi
 
     local archive_index_file="$CACHE_DIR/archive_index.txt"
 
@@ -446,7 +448,7 @@ generate_archive_pages() {
     if _check_archive_index_rebuild_needed; then
         _generate_main_archive_index
     else
-        echo -e "${GREEN}Main archive index page is up to date, skipping generation.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Main archive index page is up to date, skipping generation.${NC}"; fi
     fi
 
     # --- Step 2: Handle Monthly and Yearly Pages based on Affected Months ---
@@ -455,11 +457,11 @@ generate_archive_pages() {
     AFFECTED_ARCHIVE_MONTHS=$(echo "$AFFECTED_ARCHIVE_MONTHS" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
     if [ -z "$AFFECTED_ARCHIVE_MONTHS" ]; then
-        echo -e "${GREEN}No affected archive months found. Skipping monthly/yearly page generation.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}No affected archive months found. Skipping monthly/yearly page generation.${NC}"; fi
         return 0
     fi
 
-    echo "Affected months needing update: $AFFECTED_ARCHIVE_MONTHS" >&2 # Debug
+    if((VERBOSE)); then echo "Affected months needing update: $AFFECTED_ARCHIVE_MONTHS" >&2; fi # Debug
 
     # --- Prepare for potential parallel processing ---
     local affected_years=()
@@ -468,7 +470,7 @@ generate_archive_pages() {
 
     # Bash 4+ required for associative arrays
     if (( BASH_VERSINFO[0] < 4 )); then
-       echo -e "${RED}Error: Bash 4+ required for optimized archive generation.${NC}" >&2
+       if((VERBOSE)); then echo -e "${RED}Error: Bash 4+ required for optimized archive generation.${NC}" >&2; fi
        # Fallback to non-parallel or exit? For now, just error out.
        return 1
     fi
@@ -496,18 +498,18 @@ generate_archive_pages() {
         return 0
     fi
     
-    echo "Processing ${#affected_months_list[@]} affected month(s) across ${#affected_years[@]} year(s)." >&2 # Debug
+    if((VERBOSE)); then echo "Processing ${#affected_months_list[@]} affected month(s) across ${#affected_years[@]} year(s)." >&2; fi # Debug
 
     # --- Generate Year Index Pages (Sequentially or Parallel?) ---
     # Generating year pages is usually fast. Let's do it sequentially first.
-    echo "Generating/Updating affected year index pages..." >&2 # Debug
+    if((VERBOSE)); then echo "Generating/Updating affected year index pages..." >&2; fi # Debug
     for year in "${affected_years[@]}"; do
          _generate_year_index "$year"
     done
-    echo "Affected year index pages updated." >&2 # Debug
+    if((VERBOSE)); then echo "Affected year index pages updated." >&2; fi # Debug
 
     # --- Generate Monthly Pages (Parallel if available) ---
-    echo "Generating/Updating affected monthly index pages..." >&2 # Debug
+    if((VERBOSE)); then echo "Generating/Updating affected monthly index pages..." >&2; fi # Debug
     if [ "$HAS_PARALLEL" = true ]; then
         # --- Parallel processing ---
         echo -e "${GREEN}Using GNU parallel to process monthly archive pages${NC}"
@@ -536,7 +538,7 @@ generate_archive_pages() {
         # Consider unexporting? Not strictly necessary as script exits soon.
     else
         # --- Sequential processing ---
-        echo -e "${YELLOW}Using sequential processing for monthly archive pages${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Using sequential processing for monthly archive pages${NC}"; fi
         for month_pair in "${affected_months_list[@]}"; do
              local year month_num
              IFS='|' read -r year month_num <<< "$month_pair"
@@ -544,8 +546,8 @@ generate_archive_pages() {
         done
     fi
 
-    echo "Affected monthly index pages updated." >&2 # Debug
-    echo -e "${GREEN}Archive page processing complete.${NC}"
+    if((VERBOSE)); then echo "Affected monthly index pages updated." >&2; fi # Debug
+    if((VERBOSE)); then echo -e "${GREEN}Archive page processing complete.${NC}"; fi
 }
 
 # Make the function available for sourcing

@@ -4,6 +4,8 @@
 # Functions for building intermediate file, tag, and archive indexes.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE      indexing.sh: $0"; fi
+
 # Source Utilities and Content functions needed by indexing functions
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from indexing.sh"; exit 1; }
@@ -176,7 +178,7 @@ _process_raw_file_index() {
 
 # Optimized file index building - orchestrates raw build and processing
 optimized_build_file_index() {
-    echo -e "${YELLOW}Building file index...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Building file index...${NC}"; fi
     
     local file_index="${CACHE_DIR:-.bssg_cache}/file_index.txt"
     local index_marker="${CACHE_DIR:-.bssg_cache}/index_marker"
@@ -204,10 +206,10 @@ optimized_build_file_index() {
 
         # Check if any source file is newer than the marker
         if [[ "$newest_file_time" -gt 0 && "$marker_time" -gt 0 && "$newest_file_time" -le "$marker_time" ]]; then
-            echo -e "${GREEN}File index is up to date, skipping...${NC}"
+            if((VERBOSE)); then echo -e "${GREEN}File index is up to date, skipping...${NC}"; fi
             return 0
         else
-            echo -e "${YELLOW}File index rebuild needed (newest file: $newest_file_time, marker: $marker_time).${NC}"
+            if((VERBOSE)); then echo -e "${YELLOW}File index rebuild needed (newest file: $newest_file_time, marker: $marker_time).${NC}"; fi
         fi
     fi
     
@@ -220,7 +222,7 @@ optimized_build_file_index() {
     
     local total_files=$(wc -l < "$all_files_list")
     if [ "$total_files" -eq 0 ]; then
-        echo -e "${YELLOW}No source files found in ${SRC_DIR:-src}. Skipping index build.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}No source files found in ${SRC_DIR:-src}. Skipping index build.${NC}"; fi
         > "$file_index" # Create empty index
         touch "$index_marker"
         unlock_file "$file_index"
@@ -228,7 +230,7 @@ optimized_build_file_index() {
         trap - EXIT # Remove trap
         return 0
     fi
-    echo "Found $total_files files in source directory."
+    if((VERBOSE)); then echo "Found $total_files files in source directory."; fi
 
     # Define temporary file paths
     local file_index_raw="${CACHE_DIR:-.bssg_cache}/file_index.raw.$$"
@@ -237,17 +239,17 @@ optimized_build_file_index() {
     trap 'rm -f "$all_files_list" "$file_index_raw" "$file_index_processed" "$file_index_sorted"' EXIT # Ensure cleanup
 
     # Step 1: Build raw index (fast awk extraction)
-    echo "Step 1: Processing $total_files files using centralized awk for raw data..."
+    if((VERBOSE)); then echo "Step 1: Processing $total_files files using centralized awk for raw data..."; fi
     _build_raw_file_index "$all_files_list" "$file_index_raw"
     rm -f "$all_files_list" # Clean up file list immediately after use
 
     # Step 2: Process raw index (apply fallbacks)
-    echo "Step 2: Applying fallbacks for missing fields..."
+    if((VERBOSE)); then echo "Step 2: Applying fallbacks for missing fields..."; fi
     _process_raw_file_index "$file_index_raw" "$file_index_processed"
     rm -f "$file_index_raw"
 
     # Step 3: Sort the final processed index by date (field 4) reverse chronologically
-    echo "Step 3: Sorting processed index..."
+    if((VERBOSE)); then echo "Step 3: Sorting processed index..."; fi
     sort -t '|' -k 4,4r -k 1,1 "$file_index_processed" > "$file_index_sorted" # Add secondary sort by filename
     rm -f "$file_index_processed"
 
@@ -258,7 +260,7 @@ optimized_build_file_index() {
         if ! cmp -s "$file_index_sorted" "$file_index"; then
             # cmp exits 1 if files differ, 0 if same
             index_content_changed=true
-            echo -e "${YELLOW}File index has changed.${NC}" >&2
+            if((VERBOSE)); then echo -e "${YELLOW}File index has changed.${NC}" >&2; fi
         fi
     else
         index_content_changed=true # No previous index exists
@@ -266,15 +268,15 @@ optimized_build_file_index() {
 
     # Move sorted index to final location if content changed
     if [ "$index_content_changed" = true ]; then
-        echo -e "${YELLOW}Updating file index.${NC}" >&2
+        if((VERBOSE)); then echo -e "${YELLOW}Updating file index.${NC}" >&2; fi
         mv "$file_index_sorted" "$file_index"
         # Update frontmatter changes marker if content changed
         touch "$frontmatter_changes_marker"
-        echo -e "${YELLOW}File index changed, updating frontmatter marker.${NC}" >&2
+        if((VERBOSE)); then echo -e "${YELLOW}File index changed, updating frontmatter marker.${NC}" >&2; fi
         # Update the main index marker timestamp
         touch "$index_marker"
     else
-        echo -e "${GREEN}File index content unchanged, discarding sorted version.${NC}" >&2
+        if((VERBOSE)); then echo -e "${GREEN}File index content unchanged, discarding sorted version.${NC}" >&2; fi
         rm -f "$file_index_sorted"
         # Keep the old marker timestamp
     fi
@@ -282,12 +284,12 @@ optimized_build_file_index() {
     unlock_file "$file_index"
     trap - EXIT # Remove trap upon successful completion
     
-    echo -e "${GREEN}File index built with $(wc -l < "$file_index") complete entries!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}File index built with $(wc -l < "$file_index") complete entries!${NC}"; fi
 }
 
 # Build tags index from the file index
 build_tags_index() {
-    echo -e "${YELLOW}Building tags index...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Building tags index...${NC}"; fi
 
     local file_index="${CACHE_DIR:-.bssg_cache}/file_index.txt"
     local tags_index_file="${CACHE_DIR:-.bssg_cache}/tags_index.txt"
@@ -316,15 +318,15 @@ build_tags_index() {
     fi
 
     if ! $rebuild_needed; then
-        echo -e "${GREEN}Tags index is up to date, skipping...${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Tags index is up to date, skipping...${NC}"; fi
         return 0
     else
-        echo -e "${YELLOW}Rebuilding tags index: $reason${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Rebuilding tags index: $reason${NC}"; fi
     fi
     # --- Optimized Rebuild Check --- END ---
 
     if [ ! -f "$file_index" ]; then
-        echo -e "${RED}Error: File index '$file_index' not found. Cannot build tags index.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Error: File index '$file_index' not found. Cannot build tags index.${NC}"; fi
         return 1
     fi
 
@@ -366,12 +368,12 @@ build_tags_index() {
         rm -f "$tags_flag_file"
     fi
 
-    echo -e "${GREEN}Tags index built!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Tags index built!${NC}"; fi
 }
 
 # Build authors index from the file index
 build_authors_index() {
-    echo -e "${YELLOW}Building authors index...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Building authors index...${NC}"; fi
     
     local file_index="${CACHE_DIR:-.bssg_cache}/file_index.txt"
     local authors_index_file="${CACHE_DIR:-.bssg_cache}/authors_index.txt"
@@ -381,17 +383,17 @@ build_authors_index() {
     if [ ! -f "$authors_index_file" ]; then
         rebuild_needed=true
     elif file_needs_rebuild "$file_index" "$authors_index_file"; then
-        echo -e "${YELLOW}Authors index is outdated or dependencies changed, rebuilding authors...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Authors index is outdated or dependencies changed, rebuilding authors...${NC}"; fi
         rebuild_needed=true
     fi
 
     if [ "$rebuild_needed" = false ]; then
-         echo -e "${GREEN}Authors index is up to date, skipping...${NC}"
+         if((VERBOSE)); then echo -e "${GREEN}Authors index is up to date, skipping...${NC}"; fi
          return 0
     fi
 
     if [ ! -f "$file_index" ]; then
-        echo -e "${RED}Error: File index '$file_index' not found. Cannot build authors index.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Error: File index '$file_index' not found. Cannot build authors index.${NC}"; fi
         return 1
     fi
     
@@ -430,7 +432,7 @@ build_authors_index() {
         rm -f "$authors_flag_file"
     fi
 
-    echo -e "${GREEN}Authors index built!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Authors index built!${NC}"; fi
 }
 
 # Compare current and previous authors index to find affected authors and check if index needs rebuild
@@ -447,11 +449,11 @@ identify_affected_authors() {
     # and the main index needs rebuilding.
     if [ ! -f "$authors_index_prev_file" ]; then
         if [ -s "$authors_index_file" ]; then # Check if current index has content
-            echo "Previous authors index not found. Marking all authors as affected." >&2 # Debug
+            if((VERBOSE)); then echo "Previous authors index not found. Marking all authors as affected." >&2; fi # Debug
             AFFECTED_AUTHORS=$(cut -d'|' -f1 "$authors_index_file" | sort -u | tr '\n' ' ')
             AUTHORS_INDEX_NEEDS_REBUILD="true"
         else
-             echo "Both previous and current authors indexes are missing or empty. No authors affected." >&2 # Debug
+             if((VERBOSE)); then echo "Both previous and current authors indexes are missing or empty. No authors affected." >&2; fi # Debug
         fi
         export AFFECTED_AUTHORS
         export AUTHORS_INDEX_NEEDS_REBUILD
@@ -461,7 +463,7 @@ identify_affected_authors() {
     # If current index doesn't exist (but previous did), means all posts were deleted?
     # Mark authors from previous index as affected, index needs rebuild.
     if [ ! -f "$authors_index_file" ] || [ ! -s "$authors_index_file" ]; then
-        echo "Current authors index not found or empty. Marking all previous authors as affected." >&2 # Debug
+        if((VERBOSE)); then echo "Current authors index not found or empty. Marking all previous authors as affected." >&2; fi # Debug
         AFFECTED_AUTHORS=$(cut -d'|' -f1 "$authors_index_prev_file" | sort -u | tr '\n' ' ')
         AUTHORS_INDEX_NEEDS_REBUILD="true"
         export AFFECTED_AUTHORS
@@ -484,9 +486,9 @@ identify_affected_authors() {
     # Extract unique author names from the differences
     if [ -n "$diff_output" ]; then
         AFFECTED_AUTHORS=$(echo "$diff_output" | sed 's/^[[:space:]]*//' | cut -d'|' -f1 | sort -u | tr '\n' ' ')
-        echo "Affected authors identified: $AFFECTED_AUTHORS" >&2 # Debug
+        if((VERBOSE)); then echo "Affected authors identified: $AFFECTED_AUTHORS" >&2; fi # Debug
     else
-        echo "No difference in posts per author found." >&2 # Debug
+        if((VERBOSE)); then echo "No difference in posts per author found." >&2; fi # Debug
         AFFECTED_AUTHORS=""
     fi
 
@@ -499,10 +501,10 @@ identify_affected_authors() {
     cut -d'|' -f1 "$authors_index_prev_file" | sort | uniq -c | awk '{print $2"|"$1}' | sort > "$prev_counts"
     
     if ! cmp -s "$current_counts" "$prev_counts"; then
-        echo "Author counts differ. Main authors index needs rebuild." >&2 # Debug
+        if((VERBOSE)); then echo "Author counts differ. Main authors index needs rebuild." >&2; fi # Debug
         AUTHORS_INDEX_NEEDS_REBUILD="true"
     else
-        echo "Author counts are the same." >&2 # Debug
+        if((VERBOSE)); then echo "Author counts are the same." >&2; fi # Debug
         AUTHORS_INDEX_NEEDS_REBUILD="false"
     fi
 
@@ -514,7 +516,7 @@ identify_affected_authors() {
 
 # Build archive index by year and month from the file index
 build_archive_index() {
-    echo -e "${YELLOW}Building archive index...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Building archive index...${NC}"; fi
     
     local file_index="${CACHE_DIR:-.bssg_cache}/file_index.txt"
     local archive_index_file="${CACHE_DIR:-.bssg_cache}/archive_index.txt"
@@ -524,17 +526,17 @@ build_archive_index() {
     if [ ! -f "$archive_index_file" ]; then
         rebuild_needed=true
     elif file_needs_rebuild "$file_index" "$archive_index_file"; then
-        echo -e "${YELLOW}Archive index is outdated or dependencies changed, rebuilding archives...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Archive index is outdated or dependencies changed, rebuilding archives...${NC}"; fi
         rebuild_needed=true
     fi
 
     if [ "$rebuild_needed" = false ]; then
-         echo -e "${GREEN}Archive index is up to date, skipping...${NC}"
+         if((VERBOSE)); then echo -e "${GREEN}Archive index is up to date, skipping...${NC}"; fi
          return 0
     fi
 
     if [ ! -f "$file_index" ]; then
-        echo -e "${RED}Error: File index '$file_index' not found. Cannot build archive index.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Error: File index '$file_index' not found. Cannot build archive index.${NC}"; fi
         return 1
     fi
     
@@ -566,7 +568,7 @@ build_archive_index() {
             fi
 
             if [[ -z "$year" || -z "$month" ]]; then
-                echo -e "${YELLOW}Warning: Could not parse date ('$date') in $file, skipping archive entry.${NC}" >&2
+                if((VERBOSE)); then echo -e "${YELLOW}Warning: Could not parse date ('$date') in $file, skipping archive entry.${NC}" >&2; fi
                 continue
             fi
 
@@ -591,7 +593,7 @@ build_archive_index() {
     
     unlock_file "$archive_index_file"
 
-    echo -e "${GREEN}Archive index built!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Archive index built!${NC}"; fi
 }
 
 # Compare current and previous archive index to find affected months and check if index needs rebuild
@@ -608,11 +610,11 @@ identify_affected_archive_months() {
     # and the main index needs rebuilding.
     if [ ! -f "$archive_index_prev_file" ]; then
         if [ -s "$archive_index_file" ]; then # Check if current index has content
-            echo "Previous archive index not found. Marking all months as affected." >&2 # Debug
+            if((VERBOSE)); then echo "Previous archive index not found. Marking all months as affected." >&2; fi # Debug
             AFFECTED_ARCHIVE_MONTHS=$(cut -d'|' -f1,2 "$archive_index_file" | sort -u | tr '\n' ' ')
             ARCHIVE_INDEX_NEEDS_REBUILD="true"
         else
-             echo "Both previous and current archive indexes are missing or empty. No months affected." >&2 # Debug
+             if((VERBOSE)); then echo "Both previous and current archive indexes are missing or empty. No months affected." >&2; fi # Debug
         fi
         export AFFECTED_ARCHIVE_MONTHS
         export ARCHIVE_INDEX_NEEDS_REBUILD
@@ -622,7 +624,7 @@ identify_affected_archive_months() {
     # If current index doesn't exist (but previous did), means all posts were deleted?
     # Mark months from previous index as affected, index needs rebuild.
     if [ ! -f "$archive_index_file" ] || [ ! -s "$archive_index_file" ]; then
-        echo "Current archive index not found or empty. Marking all previous months as affected." >&2 # Debug
+        if((VERBOSE)); then echo "Current archive index not found or empty. Marking all previous months as affected." >&2; fi # Debug
         AFFECTED_ARCHIVE_MONTHS=$(cut -d'|' -f1,2 "$archive_index_prev_file" | sort -u | tr '\n' ' ')
         ARCHIVE_INDEX_NEEDS_REBUILD="true"
         export AFFECTED_ARCHIVE_MONTHS
@@ -645,9 +647,9 @@ identify_affected_archive_months() {
     # Extract unique YYYY|MM pairs from the differences
     if [ -n "$diff_output" ]; then
         AFFECTED_ARCHIVE_MONTHS=$(echo "$diff_output" | sed 's/^[[:space:]]*//' | cut -d'|' -f1,2 | sort -u | tr '\n' ' ')
-        echo "Affected months identified: $AFFECTED_ARCHIVE_MONTHS" >&2 # Debug
+        if((VERBOSE)); then echo "Affected months identified: $AFFECTED_ARCHIVE_MONTHS" >&2; fi # Debug
     else
-        echo "No difference in posts per month found." >&2 # Debug
+        if((VERBOSE)); then echo "No difference in posts per month found." >&2; fi # Debug
         AFFECTED_ARCHIVE_MONTHS=""
     fi
 
@@ -660,10 +662,10 @@ identify_affected_archive_months() {
     cut -d'|' -f1,2 "$archive_index_prev_file" | sort | uniq -c | awk '{print $2"|"$1}' | sort > "$prev_counts"
     
     if ! cmp -s "$current_counts" "$prev_counts"; then
-        echo "Month counts differ. Main archive index needs rebuild." >&2 # Debug
+        if((VERBOSE)); then echo "Month counts differ. Main archive index needs rebuild." >&2; fi # Debug
         ARCHIVE_INDEX_NEEDS_REBUILD="true"
     else
-        echo "Month counts are the same." >&2 # Debug
+        if((VERBOSE)); then echo "Month counts are the same." >&2; fi # Debug
         ARCHIVE_INDEX_NEEDS_REBUILD="false"
     fi
 

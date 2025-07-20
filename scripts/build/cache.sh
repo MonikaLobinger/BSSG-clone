@@ -4,6 +4,8 @@
 # Functions for handling build cache and rebuild checks.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE         cache.sh: $0"; fi
+
 # Define cache paths (should match exported config, but useful here too)
 # CACHE_DIR=".bssg_cache" # Redundant: CACHE_DIR is now set and exported by config_loader.sh
 CONFIG_HASH_FILE="${CACHE_DIR}/config_hash.md5" # Use variable directly
@@ -14,7 +16,7 @@ CONFIG_HASH_FILE="${CACHE_DIR}/config_hash.md5" # Use variable directly
 
 # Create a hash of the current configuration
 create_config_hash() {
-    echo "Generating configuration hash..."
+    if((VERBOSE)); then echo "Generating configuration hash..."; fi
 
     # Dynamically build the config string from BSSG_CONFIG_VARS
     # IMPORTANT: Requires BSSG_CONFIG_VARS to be exported from config_loader.sh
@@ -41,9 +43,9 @@ create_config_hash() {
     # Only write if hash changed or file doesn't exist
     if [ "$current_hash" != "$stored_hash" ]; then
         echo "$current_hash" > "$CONFIG_HASH_FILE"
-        echo -e "Configuration hash created/updated: ${GREEN}$current_hash${NC}"
+        if((VERBOSE)); then echo -e "Configuration hash created/updated: ${GREEN}$current_hash${NC}"; fi
     else
-        echo -e "Configuration hash is up to date: ${GREEN}$current_hash${NC}"
+        if((VERBOSE)); then echo -e "Configuration hash is up to date: ${GREEN}$current_hash${NC}"; fi
     fi
 }
 
@@ -103,14 +105,14 @@ only_theme_changed() {
 
     # Compare current theme with stored theme
     if [ "$THEME" != "$stored_theme" ]; then
-        echo -e "${YELLOW}Theme has changed from $stored_theme to $THEME${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Theme has changed from $stored_theme to $THEME${NC}"; fi
 
         # Store the current theme for next time
-        echo "$THEME" > "$theme_cache_file"
+        if((VERBOSE)); then echo "$THEME" > "$theme_cache_file"; fi
 
         # Check if any other config has changed
         if ! config_has_changed; then
-            echo -e "${GREEN}Only theme has changed, will use cache where possible${NC}"
+            if((VERBOSE)); then echo -e "${GREEN}Only theme has changed, will use cache where possible${NC}"; fi
             return 0  # True, only theme has changed
         fi
     fi
@@ -122,15 +124,15 @@ only_theme_changed() {
 clean_stale_cache() {
     # If FORCE_REBUILD is true, delete the entire cache directory and recreate it
     if [ "${FORCE_REBUILD:-false}" = true ]; then # Check exported FORCE_REBUILD
-        echo -e "${YELLOW}Force rebuild enabled, deleting entire cache...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Force rebuild enabled, deleting entire cache...${NC}"; fi
         rm -rf "$CACHE_DIR"
         mkdir -p "$CACHE_DIR/meta"
         mkdir -p "$CACHE_DIR/content"
-        echo -e "${GREEN}Cache deleted!${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Cache deleted!${NC}"; fi
         return
     fi
 
-    echo -e "${YELLOW}Cleaning stale cache entries...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Cleaning stale cache entries...${NC}"; fi
 
     # Flag to track if any posts were removed
     local posts_removed=false
@@ -154,7 +156,7 @@ clean_stale_cache() {
 
         # Check if corresponding markdown file exists
         if ! echo -e "$md_basenames" | grep -q "^$cache_basename$"; then
-            echo -e "Removing stale cache entry for: ${YELLOW}$cache_basename${NC}"
+            if((VERBOSE)); then echo -e "Removing stale cache entry for: ${YELLOW}$cache_basename${NC}"; fi
             rm -f "$cache_file"
 
             # Also remove the content cache if it exists
@@ -169,7 +171,7 @@ clean_stale_cache() {
 
     # If any posts were removed, force regeneration of index, tags, archives, etc.
     if [ "$posts_removed" = true ]; then
-        echo -e "${YELLOW}Posts were removed, forcing regeneration of index, tags, archives, sitemap, and RSS feed${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Posts were removed, forcing regeneration of index, tags, archives, sitemap, and RSS feed${NC}"; fi
         # Remove marker files to force regeneration
         rm -f "${CACHE_DIR}/tags_index.txt"
         rm -f "${CACHE_DIR}/archive_index.txt"
@@ -187,12 +189,12 @@ clean_stale_cache() {
         
         # Clean related posts cache when posts are removed
         if [ -d "${CACHE_DIR}/related_posts" ]; then
-            echo -e "${YELLOW}Cleaning related posts cache due to post removal...${NC}"
+            if((VERBOSE)); then echo -e "${YELLOW}Cleaning related posts cache due to post removal...${NC}"; fi
             rm -rf "${CACHE_DIR}/related_posts"
         fi
     fi
 
-    echo -e "${GREEN}Cache cleaned!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Cache cleaned!${NC}"; fi
 }
 
 # Check if a rebuild is needed based on common conditions
@@ -305,7 +307,7 @@ indexes_need_rebuild() {
         file_index_time=$(get_file_mtime "$file_index")
         if (( file_index_time > latest_base_time )); then
             latest_base_time=$file_index_time
-            echo -e "${YELLOW}Source file list change detected, indexes need rebuild${NC}"
+            if((VERBOSE)); then echo -e "${YELLOW}Source file list change detected, indexes need rebuild${NC}"; fi
         fi
     fi
 
@@ -316,7 +318,7 @@ indexes_need_rebuild() {
         marker_time=$(get_file_mtime "$frontmatter_changes_marker")
         if (( marker_time > latest_base_time )); then
             latest_base_time=$marker_time
-            echo -e "${YELLOW}Frontmatter changes detected, indexes need rebuild${NC}"
+            if((VERBOSE)); then echo -e "${YELLOW}Frontmatter changes detected, indexes need rebuild${NC}"; fi
         fi
     fi
 
@@ -345,7 +347,7 @@ indexes_need_rebuild() {
 
         if (( newest_meta_time > latest_base_time )); then
             latest_base_time=$newest_meta_time
-            echo -e "${YELLOW}Metadata cache change detected, indexes need rebuild${NC}"
+            if((VERBOSE)); then echo -e "${YELLOW}Metadata cache change detected, indexes need rebuild${NC}"; fi
         fi
     fi
 

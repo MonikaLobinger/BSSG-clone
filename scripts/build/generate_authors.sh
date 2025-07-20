@@ -4,6 +4,8 @@
 # Handles the creation of individual author pages and the main author index.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gen.._authors.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_authors.sh"; exit 1; }
@@ -15,7 +17,7 @@ source "$(dirname "$0")/generate_feeds.sh" || { echo >&2 "Error: Failed to sourc
 
 # Generate author pages
 generate_author_pages() {
-    echo -e "${YELLOW}Processing author pages${NC}${ENABLE_AUTHOR_RSS:+" and RSS feeds"}...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Processing author pages${NC}${ENABLE_AUTHOR_RSS:+" and RSS feeds"}...${NC}"; fi
 
     local authors_index_file="$CACHE_DIR/authors_index.txt"
     local main_authors_index_output="$OUTPUT_DIR/authors/index.html"
@@ -23,12 +25,12 @@ generate_author_pages() {
 
     # Check if the authors index file exists (needed for listing authors)
     if [ ! -f "$authors_index_file" ]; then
-        echo -e "${YELLOW}Authors index file not found at $authors_index_file. Skipping author page generation.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Authors index file not found at $authors_index_file. Skipping author page generation.${NC}"; fi
         # If the index doesn't exist, no authors were found in posts.
         # Ensure the main output directory exists but is empty.
         mkdir -p "$(dirname "$main_authors_index_output")"
-        echo -e "${GREEN}Author pages processed! (No authors found)${NC}"
-        echo -e "${GREEN}Generated author list pages. (No authors found)${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Author pages processed! (No authors found)${NC}"; fi
+        if((VERBOSE)); then echo -e "${GREEN}Generated author list pages. (No authors found)${NC}"; fi
         return 0
     fi
 
@@ -66,25 +68,25 @@ generate_author_pages() {
 
     if [ "$force_rebuild_status" = true ]; then
         proceed_with_generation=true
-        echo "Force rebuild enabled, proceeding with author generation." >&2 # Debug
+        if((VERBOSE)); then echo "Force rebuild enabled, proceeding with author generation." >&2; fi # Debug
     elif [ "$latest_common_dep_time" -gt 0 ] && { [ ! -f "$main_authors_index_output" ] || (( $(get_file_mtime "$main_authors_index_output") < latest_common_dep_time )); }; then
         # Common dependencies are newer than the main output (or main output missing)
         proceed_with_generation=true
-        echo "Common dependencies changed, proceeding with author generation." >&2 # Debug
+        if((VERBOSE)); then echo "Common dependencies changed, proceeding with author generation." >&2; fi # Debug
     elif [ -s "$modified_authors_list_file" ]; then
         # Modified authors list exists and is not empty
         proceed_with_generation=true
-        echo "Modified authors detected, proceeding with author generation." >&2 # Debug
+        if((VERBOSE)); then echo "Modified authors detected, proceeding with author generation." >&2; fi # Debug
     elif [ ! -f "$main_authors_index_output" ]; then
         # Fallback: if main output is missing, we should generate it
          proceed_with_generation=true
-         echo "Main authors index missing, proceeding with author generation." >&2 # Debug
+         if((VERBOSE)); then echo "Main authors index missing, proceeding with author generation." >&2; fi # Debug
     fi
 
     if [ "$proceed_with_generation" = false ]; then
-        echo -e "${GREEN}Authors index, author pages${NC}${ENABLE_AUTHOR_RSS:+, and author RSS feeds} appear up to date based on common dependencies and modified posts, skipping.${NC}"
-        echo -e "${GREEN}Author pages processed!${NC}" # Keep consistent final message
-        echo -e "${GREEN}Generated author list pages.${NC}" # Keep consistent final message
+        if((VERBOSE)); then echo -e "${GREEN}Authors index, author pages${NC}${ENABLE_AUTHOR_RSS:+, and author RSS feeds} appear up to date based on common dependencies and modified posts, skipping.${NC}"; fi
+        if((VERBOSE)); then echo -e "${GREEN}Author pages processed!${NC}"; fi # Keep consistent final message
+        if((VERBOSE)); then echo -e "${GREEN}Generated author list pages.${NC}"; fi # Keep consistent final message
         return 0
     fi
     # --- Simplified Global Check --- END ---
@@ -94,13 +96,13 @@ generate_author_pages() {
     # Get unique authors (Author|Slug pairs)
     local unique_authors_lines=$(awk -F'|' '{print $1 "|" $2}' "$authors_index_file" | sort | uniq)
     local author_count=$(echo "$unique_authors_lines" | grep -v '^$' | wc -l)
-    echo -e "Checking ${GREEN}$author_count${NC} author pages${NC}${ENABLE_AUTHOR_RSS:+/feeds} for changes (based on common deps & modified authors)" # Updated message
+    if((VERBOSE)); then echo -e "Checking ${GREEN}$author_count${NC} author pages${NC}${ENABLE_AUTHOR_RSS:+/feeds} for changes (based on common deps & modified authors)"; fi # Updated message
 
     # --- Pre-group posts by author slug --- START ---
     local author_data_dir="$CACHE_DIR/author_data"
     rm -rf "$author_data_dir" # Clean previous data
     mkdir -p "$author_data_dir"
-    echo -e "Pre-grouping posts by author into ${BLUE}$author_data_dir${NC}..."
+    if((VERBOSE)); then echo -e "Pre-grouping posts by author into ${BLUE}$author_data_dir${NC}..."; fi
     if awk -F'|' -v author_dir="$author_data_dir" '
         NF >= 2 { # Ensure at least author and slug fields exist
             author_slug = $2;
@@ -115,9 +117,9 @@ generate_author_pages() {
             }
         }
     ' "$authors_index_file"; then
-        echo -e "${GREEN}Pre-grouping complete.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Pre-grouping complete.${NC}"; fi
     else
-        echo -e "${RED}Error: Failed to pre-group author data using awk.${NC}" >&2
+        if((VERBOSE)); then echo -e "${RED}Error: Failed to pre-group author data using awk.${NC}" >&2; fi
         return 1
     fi
     # --- Pre-group posts by author slug --- END ---
@@ -197,21 +199,21 @@ generate_author_pages() {
 
             # --- Skip if no rebuilds needed ---
             if [ "$rebuild_html" = false ] && { [ "${ENABLE_AUTHOR_RSS:-false}" = false ] || [ "$rebuild_rss" = false ]; }; then
-                echo "Author '$author' pages are up to date, skipping."
+                if((VERBOSE)); then echo "Author '$author' pages are up to date, skipping."; fi
                 return 0
             fi
 
             # --- Load author posts data ---
             local author_data_file="$author_data_dir/${author_slug}.tmp"
             if [ ! -f "$author_data_file" ]; then
-                echo "Warning: No posts found for author '$author' (expected file: $author_data_file)" >&2
+                if((VERBOSE)); then echo "Warning: No posts found for author '$author' (expected file: $author_data_file)" >&2; fi
                 return 0
             fi
 
             # Count posts for this author
             local post_count=$(wc -l < "$author_data_file")
 
-            echo "Processing author '$author' ($post_count posts)..."
+            if((VERBOSE)); then echo "Processing author '$author' ($post_count posts)..."; fi
 
             # --- Generate Author HTML Page ---
             if [ "$rebuild_html" = true ]; then
@@ -327,7 +329,7 @@ generate_author_pages() {
                     echo "$footer_content"
                 } > "$author_page_html_file"
 
-                echo "Generated author page: $author_page_html_file"
+                if((VERBOSE)); then echo "Generated author page: $author_page_html_file"; fi
             fi
 
             # --- Generate Author RSS Feed ---
@@ -370,7 +372,7 @@ generate_author_pages() {
                     echo -e "${RED}Error: _generate_rss_feed function not found. Ensure generate_feeds.sh is sourced correctly.${NC}" >&2
                 else
                     _generate_rss_feed "$author_rss_file" "$rss_title" "$rss_description" "$feed_link_rel" "$feed_atom_link_rel" "$author_post_data"
-                    echo "Generated author RSS feed: $author_rss_file"
+                    if((VERBOSE)); then echo "Generated author RSS feed: $author_rss_file"; fi
                 fi
             fi
         fi
@@ -388,7 +390,7 @@ generate_author_pages() {
 
     # --- Generate Main Authors Index Page ---
     if [ "${AUTHORS_INDEX_NEEDS_REBUILD:-false}" = true ] || [ ! -f "$main_authors_index_output" ] || (( $(get_file_mtime "$main_authors_index_output") < latest_common_dep_time )); then
-        echo "Generating main authors index page..."
+        if((VERBOSE)); then echo "Generating main authors index page..."; fi
         mkdir -p "$(dirname "$main_authors_index_output")"
 
         # Count posts per author and generate the main index
@@ -460,17 +462,17 @@ generate_author_pages() {
             echo "$footer_content"
         } > "$main_authors_index_output"
 
-        echo "Generated main authors index: $main_authors_index_output"
+        if((VERBOSE)); then echo "Generated main authors index: $main_authors_index_output"; fi
         
         # Clean up temporary file
         rm -f "${CACHE_DIR}/authors_with_counts.tmp"
     else
-        echo "Main authors index is up to date, skipping..."
+        if((VERBOSE)); then echo "Main authors index is up to date, skipping..."; fi
     fi
 
     # Clean up author data directory
     rm -rf "$author_data_dir"
 
-    echo -e "${GREEN}Author pages processed!${NC}"
-    echo -e "${GREEN}Generated author list pages.${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Author pages processed!${NC}"; fi
+    if((VERBOSE)); then echo -e "${GREEN}Generated author list pages.${NC}"; fi
 } 

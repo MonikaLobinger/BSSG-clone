@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE        delete.sh: $0"; fi
+
 set -e
 
 # Function to delete a post
@@ -43,7 +45,8 @@ delete_post() {
     
     # Confirm deletion unless force mode is enabled
     if [ "$force_mode" = false ]; then
-        echo -e "${YELLOW}Are you sure you want to delete '$post_file'? (y/N)${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Are you sure you want to delete '$post_file'? (y/N)${NC}"; 
+        else echo -ne "${YELLOW}Are you sure you want to delete '$post_file'? (y/N)${NC}"; fi
         read -r confirm
         
         if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
@@ -63,7 +66,7 @@ delete_post() {
     # Delete the file
     rm "$post_file"
     
-    echo -e "${GREEN}Post deleted: $post_file (backup created in 'backup' directory)${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Post deleted: $post_file (backup created in 'backup' directory)${NC}"; fi
     
     # Determine if the deleted file was a published post or page for build flags
     local build_command="./scripts/build/main.sh"
@@ -75,10 +78,10 @@ delete_post() {
     # Check if the deleted file was inside the src or pages directory
     if [[ "${absolute_file_path#$src_dir_path/}" != "$absolute_file_path" ]] || \
        [[ "${absolute_file_path#$pages_dir_path/}" != "$absolute_file_path" ]]; then
-        echo "Deleted file was a published post or page. Rebuilding with --clean-output and --force-rebuild..."
+        if((VERBOSE)); then echo "Deleted file was a published post or page. Rebuilding with --clean-output and --force-rebuild..."; fi
         build_command+=" --clean-output --force-rebuild"
     else
-        echo "Deleted file was not published (likely a draft). Rebuilding normally..."
+        if((VERBOSE)); then echo "Deleted file was not published (likely a draft). Rebuilding normally..."; fi
     fi
 
     # Build site using the determined command
@@ -87,7 +90,7 @@ delete_post() {
         exit 1 # Exit if build fails
     fi
 
-    echo -e "${GREEN}Site rebuilt successfully after deleting '$post_file'.${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Site rebuilt successfully after deleting '$post_file'.${NC}"; fi
 }
 
 # Run the delete post function

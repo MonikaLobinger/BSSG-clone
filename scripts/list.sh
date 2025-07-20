@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          list.sh: $0"; fi
+
 set -e
 
 # Configuration is now loaded and exported by the main bssg.sh script
@@ -78,7 +80,7 @@ list_content_in_dir() {
     local dir_path="$1"
     local content_type_name="$2" # e.g., "posts", "pages", "drafts"
 
-    echo -e "${YELLOW}Available $content_type_name in '$dir_path':${NC}"
+    if ((VERBOSE)); then echo -e "${YELLOW}Available $content_type_name in '$dir_path':${NC}"; fi
 
     if [ ! -d "$dir_path" ] || [ -z "$(ls -A "$dir_path" 2>/dev/null)" ]; then
         echo -e "${RED}No $content_type_name found in '$dir_path'.${NC}"
@@ -135,7 +137,7 @@ list_tags() {
         sort_by_count=true
     fi
     
-    echo -e "${YELLOW}Available tags (from posts in '$SRC_DIR'):${NC}"
+    if ((VERBOSE)); then echo -e "${YELLOW}Available tags (from posts in '$SRC_DIR'):${NC}"; fi
     
     if [ ! -d "$SRC_DIR" ] || [ -z "$(ls -A "$SRC_DIR" 2>/dev/null)" ]; then
         echo -e "${RED}No posts found in '$SRC_DIR' to extract tags from.${NC}"

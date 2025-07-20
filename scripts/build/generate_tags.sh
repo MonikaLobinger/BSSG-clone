@@ -4,6 +4,8 @@
 # Handles the creation of individual tag pages and the main tag index.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE generate_tags.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_tags.sh"; exit 1; }
@@ -15,7 +17,7 @@ source "$(dirname "$0")/generate_feeds.sh" || { echo >&2 "Error: Failed to sourc
 
 # Generate tag pages
 generate_tag_pages() {
-    echo -e "${YELLOW}Processing tag pages${NC}${ENABLE_TAG_RSS:+" and RSS feeds"}...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Processing tag pages${NC}${ENABLE_TAG_RSS:+" and RSS feeds"}...${NC}"; fi
 
     local tags_index_file="$CACHE_DIR/tags_index.txt"
     local main_tags_index_output="$OUTPUT_DIR/tags/index.html"
@@ -23,13 +25,13 @@ generate_tag_pages() {
 
     # Check if the tags index file exists (needed for listing tags)
     if [ ! -f "$tags_index_file" ]; then
-        echo -e "${YELLOW}Tags index file not found at $tags_index_file. Skipping tag page generation.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Tags index file not found at $tags_index_file. Skipping tag page generation.${NC}"; fi
         # If the index doesn't exist, no tags were found in posts.
         # Ensure the main output directory exists but is empty.
         mkdir -p "$(dirname "$main_tags_index_output")"
         # Optionally create an empty index page? Or let it be absent? Let's ensure dir exists.
-        echo -e "${GREEN}Tag pages processed! (No tags found)${NC}"
-        echo -e "${GREEN}Generated tag list pages. (No tags found)${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Tag pages processed! (No tags found)${NC}"; fi
+        if((VERBOSE)); then echo -e "${GREEN}Generated tag list pages. (No tags found)${NC}"; fi
         return 0
     fi
 
@@ -70,25 +72,25 @@ generate_tag_pages() {
 
     if [ "$force_rebuild_status" = true ]; then
         proceed_with_generation=true
-        echo "Force rebuild enabled, proceeding with tag generation." >&2 # Debug
+        if((VERBOSE)); then echo "Force rebuild enabled, proceeding with tag generation." >&2; fi # Debug
     elif [ "$latest_common_dep_time" -gt 0 ] && { [ ! -f "$main_tags_index_output" ] || (( $(get_file_mtime "$main_tags_index_output") < latest_common_dep_time )); }; then
         # Common dependencies are newer than the main output (or main output missing)
         proceed_with_generation=true
-        echo "Common dependencies changed, proceeding with tag generation." >&2 # Debug
+        if((VERBOSE)); then echo "Common dependencies changed, proceeding with tag generation." >&2; fi # Debug
     elif [ -s "$modified_tags_list_file" ]; then
         # Modified tags list exists and is not empty
         proceed_with_generation=true
-        echo "Modified tags detected, proceeding with tag generation." >&2 # Debug
+        if((VERBOSE)); then echo "Modified tags detected, proceeding with tag generation." >&2; fi # Debug
     elif [ ! -f "$main_tags_index_output" ]; then
         # Fallback: if main output is missing, we should generate it
          proceed_with_generation=true
-         echo "Main tags index missing, proceeding with tag generation." >&2 # Debug
+         if((VERBOSE)); then echo "Main tags index missing, proceeding with tag generation." >&2; fi # Debug
     fi
 
     if [ "$proceed_with_generation" = false ]; then
-        echo -e "${GREEN}Tags index, tag pages${NC}${ENABLE_TAG_RSS:+, and tag RSS feeds} appear up to date based on common dependencies and modified posts, skipping.${NC}"
-        echo -e "${GREEN}Tag pages processed!${NC}" # Keep consistent final message
-        echo -e "${GREEN}Generated tag list pages.${NC}" # Keep consistent final message
+        if((VERBOSE)); then echo -e "${GREEN}Tags index, tag pages${NC}${ENABLE_TAG_RSS:+, and tag RSS feeds} appear up to date based on common dependencies and modified posts, skipping.${NC}"; fi
+        if((VERBOSE)); then echo -e "${GREEN}Tag pages processed!${NC}"; fi # Keep consistent final message
+        if((VERBOSE)); then echo -e "${GREEN}Generated tag list pages.${NC}"; fi # Keep consistent final message
         return 0
     fi
     # --- Simplified Global Check --- END ---
@@ -99,13 +101,13 @@ generate_tag_pages() {
     # Get unique tags (Tag|URL pairs)
     local unique_tags_lines=$(awk -F'|' '{print $1 "|" $2}' "$tags_index_file" | sort | uniq)
     local tag_count=$(echo "$unique_tags_lines" | grep -v '^$' | wc -l)
-    echo -e "Checking ${GREEN}$tag_count${NC} tag pages${NC}${ENABLE_TAG_RSS:+/feeds} for changes (based on common deps & modified tags)" # Updated message
+    if((VERBOSE)); then echo -e "Checking ${GREEN}$tag_count${NC} tag pages${NC}${ENABLE_TAG_RSS:+/feeds} for changes (based on common deps & modified tags)"; fi # Updated message
 
     # --- Pre-group posts by tag slug --- START ---
     local tag_data_dir="$CACHE_DIR/tag_data"
     rm -rf "$tag_data_dir" # Clean previous data
     mkdir -p "$tag_data_dir"
-    echo -e "Pre-grouping posts by tag into ${BLUE}$tag_data_dir${NC}..."
+    if((VERBOSE)); then echo -e "Pre-grouping posts by tag into ${BLUE}$tag_data_dir${NC}..."; fi
     if awk -F'|' -v tag_dir="$tag_data_dir" '
         NF >= 2 { # Ensure at least tag and slug fields exist
             tag_slug = $2;
@@ -120,7 +122,7 @@ generate_tag_pages() {
             }
         }
     ' "$tags_index_file"; then
-        echo -e "${GREEN}Pre-grouping complete.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Pre-grouping complete.${NC}"; fi
         # --- Start Debug: Show content of a specific tag data file (e.g., bssg) ---
         # if [ -f "$tag_data_dir/bssg.tmp" ]; then
         #     echo "DEBUG: Content of $tag_data_dir/bssg.tmp after grouping:" >&2
@@ -198,7 +200,7 @@ generate_tag_pages() {
                 if [ "${ENABLE_TAG_RSS:-false}" = true ]; then
                      rebuild_rss=true # Force rebuild if tag was modified
                 fi
-                echo "Tag '$tag' marked as modified, forcing HTML/RSS rebuild flags." >&2 # Debug
+                if((VERBOSE)); then echo "Tag '$tag' marked as modified, forcing HTML/RSS rebuild flags." >&2; fi # Debug
             fi
             # --- End Change ---
 
@@ -220,7 +222,7 @@ generate_tag_pages() {
                  return 0
             fi
 
-            echo -e "Processing tag: ${GREEN}$tag${NC} (HTML: $rebuild_html, RSS: $rebuild_rss)" # Updated message
+            if((VERBOSE)); then echo -e "Processing tag: ${GREEN}$tag${NC} (HTML: $rebuild_html, RSS: $rebuild_rss)"; fi # Updated message
             mkdir -p "$OUTPUT_DIR/tags/$tag_url/" # Create directory if it doesn't exist
 
             # Define the path to the pre-grouped data file for this tag
@@ -235,7 +237,7 @@ generate_tag_pages() {
 
             # --- Generate HTML Page (if needed) ---
             if [ "$rebuild_html" = true ]; then
-                echo -e "  Generating HTML page..."
+                if((VERBOSE)); then echo -e "  Generating HTML page..."; fi
                 local header_content="$HEADER_TEMPLATE"
                 local footer_content="$FOOTER_TEMPLATE"
 
@@ -382,12 +384,12 @@ EOF
 $footer_content
 EOF
 
-                echo -e "  Generated HTML page for: ${GREEN}$tag${NC}"
+                if((VERBOSE)); then echo -e "  Generated HTML page for: ${GREEN}$tag${NC}"; fi
             fi # End HTML generation
 
             # --- Generate RSS Feed (if needed and enabled) ---
             if [ "${ENABLE_TAG_RSS:-false}" = true ] && [ "$rebuild_rss" = true ]; then
-                echo -e "  Generating RSS feed..."
+                if((VERBOSE)); then echo -e "  Generating RSS feed..."; fi
                 local rss_item_limit=${RSS_ITEM_LIMIT:-15}
                 local feed_title="${SITE_TITLE} - ${MSG_TAG_PAGE_TITLE:-"Posts tagged with"}: $tag"
                 local feed_desc="${MSG_POSTS_TAGGED_WITH:-"Posts tagged with"}: $tag"
@@ -422,7 +424,7 @@ EOF
                     # Ensure necessary vars like SITE_URL, SITE_LANG etc. are exported/available
                     # echo "DEBUG: In process_tag for '$tag', RSS_FILENAME='${RSS_FILENAME:-rss.xml}', tag_rss_file='${tag_rss_file}'" >&2 # DEBUG
                     _generate_rss_feed "$tag_rss_file" "$feed_title" "$feed_desc" "$feed_link_rel" "$feed_atom_link_rel" "$tag_post_data"
-                    echo -e "  Generated RSS feed for: ${GREEN}$tag${NC}"
+                    if((VERBOSE)); then echo -e "  Generated RSS feed for: ${GREEN}$tag${NC}"; fi
                 fi
 
             fi # End RSS generation
@@ -446,7 +448,7 @@ EOF
     for mod_tag in "${modified_tags_set[@]}"; do
         modified_tags_hash["$mod_tag"]=1
     done
-    echo "Loaded ${#modified_tags_hash[@]} unique modified tags into hash." >&2 # Debug
+    if((VERBOSE)); then echo "Loaded ${#modified_tags_hash[@]} unique modified tags into hash." >&2; fi # Debug
     # --- End Change ---
 
     # Loop through unique tags and decide which ones need processing
@@ -481,7 +483,7 @@ EOF
              tags_to_process_list+=("$tag_line")
         else
              # This skip message should now be more accurate
-             echo -e "Skipping unchanged tag (outputs up-to-date vs common deps AND tag not modified): ${YELLOW}$tag${NC}"
+             if((VERBOSE)); then echo -e "Skipping unchanged tag (outputs up-to-date vs common deps AND tag not modified): ${YELLOW}$tag${NC}"; fi
              skipped_tag_count=$((skipped_tag_count + 1))
         fi
     done < <(echo "$unique_tags_lines")
@@ -489,10 +491,10 @@ EOF
     local tags_to_process_count=${#tags_to_process_list[@]}
 
     if [ $tags_to_process_count -gt 0 ]; then
-        echo -e "Found ${GREEN}$tags_to_process_count${NC} tags needing processing (HTML${NC}${ENABLE_TAG_RSS:+ or RSS}) (Skipped: $skipped_tag_count).${NC}"
+        if((VERBOSE)); then echo -e "Found ${GREEN}$tags_to_process_count${NC} tags needing processing (HTML${NC}${ENABLE_TAG_RSS:+ or RSS}) (Skipped: $skipped_tag_count).${NC}"; fi
         # Use parallel 
         if [ "${HAS_PARALLEL:-false}" = true ] ; then
-            echo -e "${GREEN}Using GNU parallel to process tag pages${NC}${ENABLE_TAG_RSS:+/feeds}"
+            if((VERBOSE)); then echo -e "${GREEN}Using GNU parallel to process tag pages${NC}${ENABLE_TAG_RSS:+/feeds}"; fi
             local cores=1
             if command -v nproc > /dev/null 2>&1; then cores=$(nproc);
             elif command -v sysctl > /dev/null 2>&1; then cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 1); fi
@@ -524,9 +526,9 @@ EOF
         else
             # Handle sequential or NetBSD case
             if [ "${HAS_PARALLEL:-false}" = true ] && [ "$(uname -s)" = "NetBSD" ]; then
-                 echo -e "${YELLOW}Detected NetBSD, using sequential processing for $tags_to_process_count tags${NC}"
+                 if((VERBOSE)); then echo -e "${YELLOW}Detected NetBSD, using sequential processing for $tags_to_process_count tags${NC}"; fi
             else
-                 echo -e "${YELLOW}Using sequential processing for $tags_to_process_count tags${NC}"
+                 if((VERBOSE)); then echo -e "${YELLOW}Using sequential processing for $tags_to_process_count tags${NC}"; fi
             fi
             local tag_line
             for tag_line in "${tags_to_process_list[@]}"; do
@@ -535,11 +537,11 @@ EOF
             done
         fi
     else
-         echo -e "${GREEN}All $tag_count individual tag pages${NC}${ENABLE_TAG_RSS:+ and RSS feeds} appear up to date.${NC}" # Updated message
+         if((VERBOSE)); then echo -e "${GREEN}All $tag_count individual tag pages${NC}${ENABLE_TAG_RSS:+ and RSS feeds} appear up to date.${NC}"; fi # Updated message
     fi
 
     # --- Generate the main tags index page (tags/index.html) --- START ---
-    echo -e "Generating tags/index.html"
+    if((VERBOSE)); then echo -e "Generating tags/index.html"; fi
     local main_tags_index_rebuild_needed=false
     local tags_index_prev_file="${CACHE_DIR:-.bssg_cache}/tags_index_prev.txt"
     local tags_changed=false # Flag to track if the set of tags changed
@@ -547,16 +549,16 @@ EOF
     # --- Start Change: Check if the set of unique tags has changed ---
     if [ ! -f "$tags_index_prev_file" ] && [ -f "$tags_index_file" ]; then
         tags_changed=true
-        echo "Tags added (no previous index), main tags index rebuild needed." >&2 # Debug
+        if((VERBOSE)); then echo "Tags added (no previous index), main tags index rebuild needed." >&2; fi # Debug
     elif [ -f "$tags_index_prev_file" ] && [ ! -f "$tags_index_file" ]; then
         tags_changed=true
-        echo "All tags removed (no current index), main tags index rebuild needed." >&2 # Debug
+        if((VERBOSE)); then echo "All tags removed (no current index), main tags index rebuild needed." >&2; fi # Debug
     elif [ -f "$tags_index_prev_file" ] && [ -f "$tags_index_file" ]; then
         local current_unique_tags=$(awk -F'|' '{print $1 "|" $2}' "$tags_index_file" | sort | uniq)
         local prev_unique_tags=$(awk -F'|' '{print $1 "|" $2}' "$tags_index_prev_file" | sort | uniq)
         if [ "$current_unique_tags" != "$prev_unique_tags" ]; then
             tags_changed=true
-            echo "Set of unique tags changed, main tags index rebuild needed." >&2 # Debug
+            if((VERBOSE)); then echo "Set of unique tags changed, main tags index rebuild needed." >&2; fi # Debug
         fi
     fi
     # --- End Change ---
@@ -564,18 +566,18 @@ EOF
     # Decide if main tags index needs rebuild
     if [ "$force_rebuild_status" = true ]; then
         main_tags_index_rebuild_needed=true
-        echo -e "${YELLOW}Force rebuild enabled for tags/index.html${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Force rebuild enabled for tags/index.html${NC}"; fi
     elif $tags_changed; then # Rebuild if the set of tags changed
         main_tags_index_rebuild_needed=true
     elif [ "$tags_to_process_count" -gt 0 ]; then
         main_tags_index_rebuild_needed=true
-        echo "Individual tag pages were processed, rebuilding main tags index for count updates." >&2 # Debug
+        if((VERBOSE)); then echo "Individual tag pages were processed, rebuilding main tags index for count updates." >&2; fi # Debug
     elif [ ! -f "$main_tags_index_output" ]; then # Rebuild if output missing
         main_tags_index_rebuild_needed=true
     # Rebuild if output is older than COMMON dependencies
     elif (( $(get_file_mtime "$main_tags_index_output") < latest_common_dep_time )); then
          main_tags_index_rebuild_needed=true
-         echo "Main tags index outdated vs common deps, rebuilding." >&2 # Debug
+         if((VERBOSE)); then echo "Main tags index outdated vs common deps, rebuilding." >&2; fi # Debug
     fi
 
 
@@ -659,13 +661,13 @@ EOF
 </div>
 $footer_content
 EOF
-        echo -e "Generated ${GREEN}tags/index.html${NC}"
+        if((VERBOSE)); then echo -e "Generated ${GREEN}tags/index.html${NC}"; fi
     else
-        echo -e "Skipping unchanged tags index ${YELLOW}(Set of tags unchanged AND output up-to-date vs common deps)${NC}" # Updated message
+        if((VERBOSE)); then echo -e "Skipping unchanged tags index ${YELLOW}(Set of tags unchanged AND output up-to-date vs common deps)${NC}"; fi # Updated message
     fi
     # --- Generate the main tags index page --- END ---
 
-    echo -e "${GREEN}Tag pages processed!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Tag pages processed!${NC}"; fi
 }
 
 # Export the main function for the build script

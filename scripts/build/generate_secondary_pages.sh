@@ -4,6 +4,8 @@
 # Creates pages.html listing all secondary (non-post, non-primary) pages.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE g.._s.._pages.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_secondary_pages.sh"; exit 1; }
@@ -21,28 +23,28 @@ generate_pages_index() {
     local should_rebuild=false
     if [[ "${FORCE_REBUILD:-false}" == true ]]; then
         should_rebuild=true
-        echo -e "${YELLOW}Forcing pages index rebuild (--force-rebuild).${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Forcing pages index rebuild (--force-rebuild).${NC}"; fi
     elif [ ! -f "$secondary_pages_list_file" ]; then
          # If list file doesn't exist, we need to generate pages.html (or handle absence)
          # This case might mean 0 secondary pages after a clean build.
          # Let the existing logic handle the case of 0 pages later.
          should_rebuild=true 
-         echo -e "${YELLOW}Secondary pages list file not found, rebuilding pages index.${NC}"
+         if((VERBOSE)); then  -e "${YELLOW}Secondary pages list file not found, rebuilding pages index.${NC}"; fi
     elif [ ! -f "$pages_index" ] || [ "$pages_index" -ot "$secondary_pages_list_file" ]; then
         should_rebuild=true
-        echo -e "${YELLOW}Pages index is older than secondary pages list, rebuilding.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Pages index is older than secondary pages list, rebuilding.${NC}"; fi
     # Add checks for template file changes? More complex, rely on overall rebuild for now.
     # Consider adding checks against header/footer template files if more granularity is needed.
     # Example: || [ "$pages_index" -ot "path/to/header.html" ] ...
     fi
     
     if [[ "$should_rebuild" == false ]]; then
-        echo -e "${GREEN}Pages index '$pages_index' is up to date, skipping.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Pages index '$pages_index' is up to date, skipping.${NC}"; fi
         return 0
     fi
     # --- Cache Check --- END ---
     
-    echo -e "${YELLOW}Generating pages index...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Generating pages index...${NC}"; fi
 
     # --- Read secondary pages from cache file --- START ---
     local temp_secondary_pages=()
@@ -55,13 +57,13 @@ generate_pages_index() {
         #     temp_secondary_pages[$i]=$(echo "${temp_secondary_pages[$i]}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
         # done
     else
-        echo -e "${YELLOW}Cache file '$secondary_pages_list_file' not found. Assuming no secondary pages.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Cache file '$secondary_pages_list_file' not found. Assuming no secondary pages.${NC}"; fi
     fi
     # --- Read secondary pages from cache file --- END ---
 
     # Skip if there are no secondary pages
     if [ ${#temp_secondary_pages[@]} -eq 0 ]; then
-        echo -e "${YELLOW}No secondary pages found, skipping pages index${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}No secondary pages found, skipping pages index${NC}"; fi
         return 0
     fi
 
@@ -146,7 +148,7 @@ EOF
 $footer_content
 EOF
 
-    echo -e "${GREEN}Pages index generated!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Pages index generated!${NC}"; fi
 }
 
 # Make function available for sourcing

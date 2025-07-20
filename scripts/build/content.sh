@@ -4,6 +4,8 @@
 # Functions for parsing metadata, generating excerpts, and converting markdown.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE       content.sh: $0"; fi
+
 # Source Utilities if needed by functions below
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from content.sh"; exit 1; }
@@ -189,7 +191,7 @@ EOF
     if [ -z "$description" ]; then
         # Generate excerpt only if description is missing
         # The excerpt is already sanitized and HTML-escaped plain text
-        echo "[DEBUG] Generating excerpt for $file" >&2
+        if((VERBOSE)); then echo "[DEBUG] Generating excerpt for $file" >&2; fi
         description=$(generate_excerpt "$file")
     fi
     

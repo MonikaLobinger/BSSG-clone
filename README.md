@@ -264,8 +264,16 @@ cd BSSG
 ### Available Commands
 
 ```
-Usage: ./bssg.sh command [options]
+Usage: ./bssg.sh [options] command [options]
 
+Global Options:
+  --config <path>              # Specify a custom configuration file. Overrides BSSG_LCONF
+                               # and the default config.sh.local.
+  --fff, -f                    # Print line when a script is executed or sourced
+  --verbose, -v                # Increase number of information lines
+                               # Can be set repeatedly
+  --silent, -s                 # Show no information output at all (besides questions)
+                               # If --verbose and --silent are given, the latter wins
 Commands:
   post [-html] [draft_file]    # Interactive: Create/edit post/draft, prompt for title, open editor.
                                # Rebuilds site afterwards if REBUILD_AFTER_POST=true in config.

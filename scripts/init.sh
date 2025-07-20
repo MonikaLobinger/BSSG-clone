@@ -4,6 +4,10 @@
 # Initializes a new, separate site directory structure.
 #
 
+
+
+
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          init.sh: $0"; fi
 set -e
 
 # Terminal colors (copied for standalone use if needed, but should be sourced)
@@ -25,7 +29,7 @@ if [ -z "$TARGET_DIR" ]; then
     exit 1
 fi
 
-echo -e "${YELLOW}Initializing new BSSG site structure based on input '$TARGET_DIR'...${NC}"
+if((VERBOSE)); then echo -e "${YELLOW}Initializing new BSSG site structure based on input '$TARGET_DIR'...${NC}"; fi
 
 # --- Expand Tilde for Internal Operations --- 
 TARGET_DIR_EXPANDED="$TARGET_DIR"
@@ -34,7 +38,7 @@ if [[ "$TARGET_DIR" == "~" ]]; then
 elif [[ "$TARGET_DIR" == "~/"* ]]; then
     TARGET_DIR_EXPANDED="$HOME/${TARGET_DIR#\~/}"
 fi
-echo "Path expanded for internal operations: '$TARGET_DIR_EXPANDED'"
+if((VERBOSE)); then echo "Path expanded for internal operations: '$TARGET_DIR_EXPANDED'"; fi
 
 # Ensure target directory exists using the expanded path
 # Use -p to avoid errors if it already exists
@@ -49,22 +53,22 @@ fi
 TARGET_ABS_PATH=$(pwd)
 # Go back to original directory (important if BSSG core config needs modification later)
 cd - > /dev/null
-echo "Target directory resolved to absolute path: $TARGET_ABS_PATH"
+if((VERBOSE)); then echo "Target directory resolved to absolute path: $TARGET_ABS_PATH"; fi
 
 # Create subdirectories using the *expanded* path for reliability
-echo "Creating subdirectories within '$TARGET_ABS_PATH'..."
+if((VERBOSE)); then echo "Creating subdirectories within '$TARGET_ABS_PATH'..."; fi
 mkdir -p "$TARGET_ABS_PATH/src"
 mkdir -p "$TARGET_ABS_PATH/pages"
 mkdir -p "$TARGET_ABS_PATH/drafts"
 mkdir -p "$TARGET_ABS_PATH/drafts/pages" # Subdir for page drafts
 mkdir -p "$TARGET_ABS_PATH/static"
 mkdir -p "$TARGET_ABS_PATH/output" # Define output dir for the site
-echo -e "${GREEN}Directory structure created successfully.${NC}"
+if((VERBOSE)); then echo -e "${GREEN}Directory structure created successfully.${NC}"; fi
 
 # --- Site Config Generation ---
 # Use absolute path to reliably create the config file itself
 SITE_CONFIG_LOCAL="$TARGET_ABS_PATH/config.sh.local"
-echo "Generating site-specific config file: $SITE_CONFIG_LOCAL"
+if((VERBOSE)); then echo "Generating site-specific config file: $SITE_CONFIG_LOCAL"; fi
 
 # Create config content using the *original* user-provided path format ($TARGET_DIR)
 # Note: Paths inside might be relative (e.g., ~/src) or absolute
@@ -100,14 +104,14 @@ CACHE_DIR="$TARGET_DIR/.bssg_cache"
 
 EOF
 
-echo -e "${GREEN}Site config '$SITE_CONFIG_LOCAL' created.${NC}"
+if((VERBOSE)); then echo -e "${GREEN}Site config '$SITE_CONFIG_LOCAL' created.${NC}"; fi
 
 # --- Core Config Sourcing (Optional) ---
-echo
-echo -e "${YELLOW}Optional: Automatically load this site's config?${NC}"
-echo "This will modify '$CORE_CONFIG_LOCAL' in your BSSG installation directory."
-echo "It will add a line to source '$SITE_CONFIG_LOCAL' whenever you run ./bssg.sh from the core directory."
-echo "This avoids needing to specify '--config $SITE_CONFIG_LOCAL' for every build."
+if((VERBOSE)); then echo; fi
+if((VERBOSE)); then echo -e "${YELLOW}Optional: Automatically load this site's config?${NC}"; fi
+if((VERBOSE)); then echo "This will modify '$CORE_CONFIG_LOCAL' in your BSSG installation directory."; fi
+if((VERBOSE)); then echo "It will add a line to source '$SITE_CONFIG_LOCAL' whenever you run ./bssg.sh from the core directory."; fi
+if((VERBOSE)); then echo "This avoids needing to specify '--config $SITE_CONFIG_LOCAL' for every build."; fi
 
 # Ask for confirmation, defaulting to Yes
 read -p "Modify '$CORE_CONFIG_LOCAL' to source the new site config? [Y/n]: " confirm </dev/tty
@@ -136,11 +140,11 @@ if [[ "$confirm" == "y" || "$confirm" == "Y" ]]; then
         echo -e "${GREEN}Successfully added source line to $CORE_CONFIG_LOCAL.${NC}"
     fi
 else
-    echo "Skipping modification of core config."
-    echo "To use this site, run BSSG commands with the --config flag or set BSSG_LCONF environment variable:"
-    echo "  ./bssg.sh build --config $SITE_CONFIG_LOCAL"
-    echo "  export BSSG_LCONF=\"$SITE_CONFIG_LOCAL\" && ./bssg.sh build"
+    if((VERBOSE)); then echo "Skipping modification of core config."; fi
+    if((VERBOSE)); then echo "To use this site, run BSSG commands with the --config flag or set BSSG_LCONF environment variable:"; fi
+    if((VERBOSE)); then echo "  ./bssg.sh build --config $SITE_CONFIG_LOCAL"; fi
+    if((VERBOSE)); then echo "  export BSSG_LCONF=\"$SITE_CONFIG_LOCAL\" && ./bssg.sh build"; fi
 fi
 
-echo
-echo -e "${GREEN}Site initialization complete in '$TARGET_ABS_PATH'.${NC}" 
+if((VERBOSE)); then echo; fi
+if((VERBOSE)); then echo -e "${GREEN}Site initialization complete in '$TARGET_ABS_PATH'.${NC}" ; fi

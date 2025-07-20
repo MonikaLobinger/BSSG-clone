@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          edit.sh: $0"; fi
+
 set -e
 
 # Flag to track if vi is used as fallback
@@ -16,14 +18,14 @@ VI_FALLBACK=false
 # Use inherited color variables (e.g. $YELLOW, $NC)
 if [ -z "$EDITOR" ]; then
     if command -v nano &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}"; fi # Use inherited vars
         EDITOR="nano"
     elif command -v vi &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}"; fi # Use inherited vars
         EDITOR="vi"
         VI_FALLBACK=true
     else
-        echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}"; fi # Use inherited vars
         exit 1
     fi
 fi
@@ -108,7 +110,7 @@ edit_post() {
     local current_datetime
     current_datetime=$(date +"%Y-%m-%d %H:%M:%S %z")
     
-    echo -e "${YELLOW}Updating lastmod timestamp to $current_datetime...${NC}"
+    if ((VERBOSE)); then echo -e "${YELLOW}Updating lastmod timestamp to $current_datetime...${NC}"; fi
     
     # Determine file type based on extension
     file_ext="${post_file##*.}"
@@ -121,7 +123,7 @@ edit_post() {
                 sed "$sed_inplace_arg" "s/^lastmod:.*/lastmod: $current_datetime/" "$post_file" && \
                 if [ "$sed_requires_backup_cleanup" = true ]; then rm -f "$post_file.bak"; fi
             else
-                echo "DEBUG: lastmod line not found in $post_file, skipping update." >&2 # Debug
+                if ((VERBOSE)); then echo "DEBUG: lastmod line not found in $post_file, skipping update." >&2; fi # Debug
             fi
             ;;
         html)
@@ -130,23 +132,28 @@ edit_post() {
                 sed "$sed_inplace_arg" "s|<meta name=\"lastmod\" content=\".*\"\>|<meta name=\"lastmod\" content=\"$current_datetime\"\>|" "$post_file" && \
                 if [ "$sed_requires_backup_cleanup" = true ]; then rm -f "$post_file.bak"; fi
             else
-                echo "DEBUG: lastmod meta tag not found in $post_file, skipping update." >&2 # Debug
+                if ((VERBOSE)); then echo "DEBUG: lastmod meta tag not found in $post_file, skipping update." >&2; fi # Debug
             fi
             ;;
         *)
-            echo -e "${YELLOW}Warning: Unknown file type for '$post_file'. Cannot automatically update lastmod.${NC}"
+            if ((VERBOSE)); then echo -e "${YELLOW}Warning: Unknown file type for '$post_file'. Cannot automatically update lastmod.${NC}"; fi
             ;;
     esac
     
     # If vi is the fallback, show the easter egg message and wait for user
     if [ "$VI_FALLBACK" = true ]; then
         local vi_message="Looks like you're using vi because nano wasn't around. Don't panic!\nTo save and exit: Press Esc, then type :wq and press Enter.\nTo exit without saving: Press Esc, then type :q! and press Enter.\nGood luck!"
-        echo -e "${YELLOW}${vi_message}${NC}"
+        if ((VERBOSE)); then echo -e "${YELLOW}${vi_message}${NC}"
+        else echo -en "${YELLOW}${vi_message}${NC}"; fi
         read -p "Press Enter to open the file in vi..." </dev/tty
     fi
     
-    # Edit the file
-    $EDITOR "$post_file"
+    # Edit the 
+    if ((VERBOSE)); then 
+        $EDITOR "$post_file"
+    else
+        $EDITOR "$post_file" &>/dev/null
+    fi
     
     if [ "$?" -ne 0 ]; then
         echo -e "${RED}Error: Failed to edit file${NC}"
@@ -215,27 +222,27 @@ edit_post() {
             # Rename the file
             if [ "$new_path" != "$post_file" ]; then
                 mv "$post_file" "$new_path"
-                echo -e "${GREEN}Renamed to: $new_path${NC}"
+                if ((VERBOSE)); then echo -e "${GREEN}Renamed to: $new_path${NC}"; fi
                 post_file="$new_path"
             fi
         else
-            echo -e "${YELLOW}Could not extract title from file, not renaming.${NC}"
+            if ((VERBOSE)); then echo -e "${YELLOW}Could not extract title from file, not renaming.${NC}"; fi
         fi
     fi
     
-    echo -e "${GREEN}File saved: $post_file${NC}"
+    if ((VERBOSE)); then echo -e "${GREEN}File saved: $post_file${NC}"; fi
     
     # Build site if REBUILD_AFTER_EDIT is true
     if [ "$REBUILD_AFTER_EDIT" = true ]; then
-        echo "Rebuilding the site (REBUILD_AFTER_EDIT=true)..."
+        if ((VERBOSE)); then echo "Rebuilding the site (REBUILD_AFTER_EDIT=true)..."; fi
         if ! ./scripts/build/main.sh; then
             echo -e "${RED}Error: Failed to rebuild the site after editing the post.${NC}"
             # Consider exiting or just warning
             exit 1
         fi
-        echo -e "${GREEN}Site rebuilt successfully.${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Site rebuilt successfully.${NC}"; fi
     else
-        echo -e "${YELLOW}Rebuild skipped (REBUILD_AFTER_EDIT=false).${NC}"
+        if ((VERBOSE)); then echo -e "${YELLOW}Rebuild skipped (REBUILD_AFTER_EDIT=false).${NC}"; fi
     fi
 }
 

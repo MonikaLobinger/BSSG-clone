@@ -4,6 +4,8 @@
 # Checks for required tools and sets up environment variables.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          deps.sh: $0"; fi
+
 # Portable md5sum wrapper
 portable_md5sum() {
     if command -v md5sum > /dev/null 2>&1; then
@@ -80,7 +82,7 @@ check_dependencies() {
         missing_deps=1
     fi
 
-    echo "Checking dependencies..."
+    if((VERBOSE)); then echo "Checking dependencies..."; fi
 
     for dep in "${deps[@]}"; do
         if ! command -v "$dep" &> /dev/null; then
@@ -94,22 +96,22 @@ check_dependencies() {
 
     # Check for GNU parallel
     if [[ "$(uname)" == "NetBSD" ]]; then
-        echo -e "${YELLOW}Parallel processing is unreliable on NetBSD. Using sequential processing.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Parallel processing is unreliable on NetBSD. Using sequential processing.${NC}"; fi
         export HAS_PARALLEL=false
     elif command -v parallel > /dev/null 2>&1; then
-        echo -e "${GREEN}GNU parallel found! Using parallel processing.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}GNU parallel found! Using parallel processing.${NC}"; fi
         export HAS_PARALLEL=true
     else
-        echo -e "${YELLOW}GNU parallel not found. Using sequential processing.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}GNU parallel not found. Using sequential processing.${NC}"; fi
         export HAS_PARALLEL=false
     fi
 
     if [ $missing_deps -eq 1 ]; then
-        echo -e "${RED}Please install the missing dependencies and try again.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Please install the missing dependencies and try again.${NC}"; fi
         exit 1
     fi
 
-    echo -e "${GREEN}All dependencies satisfied!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}All dependencies satisfied!${NC}"; fi
 
     # Call directory check after dependency check
     check_directories || { echo -e "${RED}Error: Directory check failed.${NC}"; exit 1; }
@@ -117,7 +119,7 @@ check_dependencies() {
 
 # Check if src, templates directories exist and create output directory
 check_directories() {
-    echo "Checking required directories..."
+    if((VERBOSE)); then echo "Checking required directories..."; fi
     if [ ! -d "$SRC_DIR" ]; then
         echo -e "${RED}Error: Source directory '$SRC_DIR' does not exist${NC}"
         exit 1
@@ -136,7 +138,7 @@ check_directories() {
     # Note: Output directory and cache directory creation is handled in main.sh initial setup.
     # We just check the source/template dirs here.
 
-    echo -e "${GREEN}Source/Template/Theme directories verified!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Source/Template/Theme directories verified!${NC}"; fi
 }
 
 # Export functions

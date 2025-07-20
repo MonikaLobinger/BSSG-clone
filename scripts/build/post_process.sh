@@ -4,6 +4,8 @@
 # Handles final URL fixing and permission adjustments.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE  post_process.sh: $0"; fi
+
 # Source common utilities
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from post_process.sh"; exit 1; }
@@ -13,29 +15,29 @@ source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.s
 # Replaces absolute URLs (starting with /) with the full SITE_URL
 # in HTML, XML, and CSS files within the OUTPUT_DIR.
 post_process_urls() {
-    echo "Post-processing URLs with SITE_URL..."
+    if((VERBOSE)); then echo "Post-processing URLs with SITE_URL..."; fi
     local site_url="$SITE_URL" # Use local var
 
     # 1. Check if processing is needed
     if [ -z "$site_url" ] || [[ "$site_url" == *"//localhost"* ]] || [[ "$site_url" == *"//127.0.0.1"* ]]; then
-        echo -e "${YELLOW}SITE_URL is not set or is localhost. Skipping URL post-processing.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}SITE_URL is not set or is localhost. Skipping URL post-processing.${NC}"; fi
         return 0
     fi
 
     # 2. Ensure SITE_URL ends with a slash (unless it's just "/")
     if [[ "$site_url" != "/" && "${site_url: -1}" != "/" ]]; then
         site_url="${site_url}/"
-        echo "Appended trailing slash to SITE_URL: $site_url"
+        if((VERBOSE)); then echo "Appended trailing slash to SITE_URL: $site_url"; fi
     fi
 
     # 3. Determine sed command parts based on OS for in-place editing
     local sed_cmd_base=(sed) # Use array for command parts
-    echo "Current OSTYPE: $OSTYPE"
+    if((VERBOSE)); then echo "Current OSTYPE: $OSTYPE"; fi
     if [[ $OSTYPE == "darwin"* ]] || [[ $OSTYPE == *"bsd"* ]] || [[ $OSTYPE == "FreeBSD"* ]]; then
-        echo "Detected macOS/BSD, using sed -i ''"
+        if((VERBOSE)); then echo "Detected macOS/BSD, using sed -i ''"; fi
         sed_cmd_base+=(-i '') # Add -i and '' separately for BSD/macOS sed
     else
-        echo "Detected Linux or other, using sed -i"
+        if((VERBOSE)); then echo "Detected Linux or other, using sed -i"; fi
         sed_cmd_base+=(-i) # Add -i as a single element for GNU sed
     fi
 
@@ -45,7 +47,7 @@ post_process_urls() {
     if [[ "$error_occurred" -ne 0 ]]; then
         echo -e "${RED}One or more errors occurred during URL post-processing.${NC}" >&2
     else
-        echo -e "${GREEN}URL post-processing complete!${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}URL post-processing complete!${NC}"; fi
     fi
     return $error_occurred # Return status without quotes
 }
@@ -55,32 +57,32 @@ post_process_urls() {
 
 # Sets readable permissions for files and read/execute for directories.
 fix_output_permissions() {
-    echo "Setting proper permissions for output directory content..."
+    if((VERBOSE)); then echo "Setting proper permissions for output directory content..."; fi
 
     # Check if output directory exists
     if [ ! -d "$OUTPUT_DIR" ]; then
-      echo -e "${YELLOW}Output directory '$OUTPUT_DIR' not found, skipping permission fix.${NC}"
+      if((VERBOSE)); then echo -e "${YELLOW}Output directory '$OUTPUT_DIR' not found, skipping permission fix.${NC}"; fi
       return 0 # Not an error, just nothing to do
     fi
 
     local error_occurred=0
 
     # Make all files readable by all users (a+r)
-    echo "Setting file permissions (a+r)..."
+    if((VERBOSE)); then echo "Setting file permissions (a+r)..."; fi
     if ! find "$OUTPUT_DIR" -type f -print0 | xargs -0 chmod a+r; then
         echo -e "${RED}Error setting file permissions.${NC}" >&2
         error_occurred=1
     fi
 
     # Make all directories readable and executable by all users (a+rx)
-    echo "Setting directory permissions (a+rx)..."
+    if((VERBOSE)); then echo "Setting directory permissions (a+rx)..."; fi
     if ! find "$OUTPUT_DIR" -type d -print0 | xargs -0 chmod a+rx; then
         echo -e "${RED}Error setting directory permissions.${NC}" >&2
         error_occurred=1
     fi
 
     if [[ "$error_occurred" -eq 0 ]]; then
-        echo -e "${GREEN}Permissions set successfully!${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Permissions set successfully!${NC}"; fi
     else
         echo -e "${RED}Errors occurred while setting permissions.${NC}" >&2
     fi

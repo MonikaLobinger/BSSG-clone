@@ -4,6 +4,8 @@
 # Handles the creation of sitemap.xml and rss.xml.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gener.._feeds.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_feeds.sh"; exit 1; }
@@ -97,7 +99,7 @@ EOF
     echo "$post_data_input" | while IFS='|' read -r file filename title date lastmod tags slug image image_caption description author_name author_email; do
         # Skip if essential fields are missing (robustness)
         if [ -z "$file" ] || [ -z "$title" ] || [ -z "$date" ] || [ -z "$lastmod" ] || [ -z "$slug" ]; then
-            echo "Warning: Skipping RSS item due to missing fields in input line: file=$file, title=$title, date=$date, lastmod=$lastmod, slug=$slug" >&2
+            if((VERBOSE)); then echo "Warning: Skipping RSS item due to missing fields in input line: file=$file, title=$title, date=$date, lastmod=$lastmod, slug=$slug" >&2; fi
             continue
         fi
 
@@ -118,7 +120,7 @@ EOF
             month=$(printf "%02d" "$((10#${BASH_REMATCH[2]}))")
             day=$(printf "%02d" "$((10#${BASH_REMATCH[3]}))")
         else
-             echo "Warning: Invalid date format '$date' for file $file, cannot generate URL." >&2
+             if((VERBOSE)); then echo "Warning: Invalid date format '$date' for file $file, cannot generate URL." >&2; fi
              continue # Skip item if URL cannot be generated
         fi
         formatted_path="${URL_SLUG_FORMAT//Year/$year}"
@@ -163,11 +165,11 @@ EOF
                 if [ $convert_status -eq 0 ] && [ -n "$converted_html" ]; then
                     content_part="$converted_html"
                 else
-                    echo "Warning: Failed to convert markdown to HTML for RSS item ($file, status: $convert_status). Falling back to excerpt." >&2
+                    if((VERBOSE)); then echo "Warning: Failed to convert markdown to HTML for RSS item ($file, status: $convert_status). Falling back to excerpt." >&2; fi
                     content_part="$description"
                 fi
             else
-                echo "Warning: Cached raw markdown content file '$raw_content_cache_file' not found for RSS item ($file). Falling back to excerpt." >&2
+                if((VERBOSE)); then echo "Warning: Cached raw markdown content file '$raw_content_cache_file' not found for RSS item ($file). Falling back to excerpt." >&2; fi
                 content_part="$description"
             fi
         else
@@ -213,13 +215,13 @@ EOF
 </rss>
 EOF
 
-    echo -e "${GREEN}RSS feed generated at $output_file${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}RSS feed generated at $output_file${NC}"; fi
 }
 export -f _generate_rss_feed # Export for potential parallel use or sourcing
 
 # Generate RSS feed (Main site feed)
 generate_rss() {
-    echo -e "${YELLOW}Generating main RSS feed...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Generating main RSS feed...${NC}"; fi
 
     # Ensure needed functions/vars are available
     if ! command -v convert_markdown_to_html &> /dev/null; then
@@ -260,12 +262,12 @@ generate_rss() {
 
     # If no rebuild needed, skip
     if [ "$rebuild_needed" = false ]; then
-        echo -e "${GREEN}Main RSS feed is up to date (based on file index), skipping...${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Main RSS feed is up to date (based on file index), skipping...${NC}"; fi
         return 0
     fi
 
     if [ ! -f "$file_index" ]; then
-        echo -e "${RED}Error: File index '$file_index' not found. Cannot generate RSS feed.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Error: File index '$file_index' not found. Cannot generate RSS feed.${NC}"; fi
         return 1
     fi
 
@@ -294,7 +296,7 @@ export -f generate_rss
 
 # Generate sitemap.xml
 generate_sitemap() {
-    echo -e "${YELLOW}Generating sitemap.xml...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Generating sitemap.xml...${NC}"; fi
 
     local sitemap="$OUTPUT_DIR/sitemap.xml"
     local file_index="$CACHE_DIR/file_index.txt"
@@ -333,7 +335,7 @@ generate_sitemap() {
 
     # If no rebuild needed based on simple checks, skip
         if [ "$rebuild_needed" = false ]; then
-        echo -e "${GREEN}Sitemap is up to date (based on content indexes), skipping...${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Sitemap is up to date (based on content indexes), skipping...${NC}"; fi
             return 0
     fi
 
@@ -343,7 +345,7 @@ generate_sitemap() {
     local latest_author_page_mod_date=$(get_latest_mod_date "$authors_index" 6 "" "$sitemap_date_fmt") # Field 6 is lastmod in authors_index
 
     # --- Generate Sitemap using AWK --- START ---
-    echo "Generating sitemap content using awk..."
+    if((VERBOSE)); then echo "Generating sitemap content using awk..."; fi
 
     # Determine the best awk command locally to avoid potential scoping issues with AWK_CMD
     local effective_awk_cmd="awk" # Default to standard awk
@@ -530,7 +532,7 @@ AWK_EOF
 
     # --- Generate Sitemap using AWK --- END ---
 
-    echo -e "${GREEN}Sitemap generated!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Sitemap generated!${NC}"; fi
 }
 
 # Export public functions

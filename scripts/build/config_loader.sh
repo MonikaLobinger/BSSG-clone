@@ -4,6 +4,8 @@
 # Sets default variables, loads user config and locale files, and exports them.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE config_loader.sh: $0"; fi
+
 # Capture the command-line config file path, if provided by the main script.
 CMD_LINE_CONFIG_FILE="$1"
 shift || true # Shift arguments even if only one was passed (or none)

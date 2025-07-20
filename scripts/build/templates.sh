@@ -4,6 +4,8 @@
 # Functions for loading and pre-processing templates.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE     templates.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from templates.sh"; exit 1; }
@@ -80,7 +82,7 @@ preload_templates() {
          return 1 # Indicate error
     fi
     
-    echo -e "${GREEN}Loading structural templates from $template_dir (defined by TEMPLATES_DIR)${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Loading structural templates from $template_dir (defined by TEMPLATES_DIR)${NC}"; fi
 
     # Load each template once
     for tmpl in "${templates_to_load[@]}"; do
@@ -344,7 +346,7 @@ preload_templates() {
     # Clean up temporary files
     rm -f "$primary_tmp" "$secondary_tmp" "$secondary_list_tmp" # <-- Cleanup list temp file
 
-    echo -e "${GREEN}Templates pre-processed (menus, locale placeholders).${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Templates pre-processed (menus, locale placeholders).${NC}"; fi
 }
 
 # --- Template Functions --- END ---

@@ -4,15 +4,18 @@
 # Handles copying static assets and processing CSS.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE        assets.sh: $0"; fi
+
 # Source dependencies (optional, but good practice if utils are needed)
 # shellcheck source=utils.sh disable=SC1091
+
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from assets.sh"; exit 1; }
 
 copy_static_files() {
     # Source utilities if needed for colors (already done above)
 
     if [ -d "$STATIC_DIR" ]; then
-        echo "Copying static files from $STATIC_DIR to $OUTPUT_DIR..."
+        if((VERBOSE)); then echo "Copying static files from $STATIC_DIR to $OUTPUT_DIR..."; fi
         # Use rsync for efficiency if available, otherwise cp
         if command -v rsync > /dev/null 2>&1; then
             # Ensure source ends with / if copying contents
@@ -24,9 +27,9 @@ copy_static_files() {
             # Using cp -R instead of -r for better compatibility, -p preserves timestamps
             cp -Rp "$STATIC_DIR/." "$OUTPUT_DIR/"
         fi
-        echo -e "${GREEN}Static files copied.${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Static files copied.${NC}"; fi
     else
-        echo -e "${YELLOW}Static directory '$STATIC_DIR' not found, skipping copy.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Static directory '$STATIC_DIR' not found, skipping copy.${NC}"; fi
     fi
 }
 
@@ -56,7 +59,7 @@ create_css() {
     # Copy the theme CSS file
     cp "$theme_dir/style.css" "${css_dir}/style.css"
     
-    echo "CSS file copied to ${css_dir}"
+    if((VERBOSE)); then echo "CSS file copied to ${css_dir}"; fi
 }
 
 # Export functions

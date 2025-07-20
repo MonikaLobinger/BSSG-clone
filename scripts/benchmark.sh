@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE: $0"; fi
+
 set -e
 
 # Terminal colors

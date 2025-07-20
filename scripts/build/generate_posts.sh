@@ -4,6 +4,8 @@
 # Functions for converting markdown posts to HTML.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gener.._posts.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_posts.sh"; exit 1; }
@@ -42,11 +44,11 @@ convert_markdown() {
 
     # Skip if output file is newer than input file and no force rebuild
     if ! file_needs_rebuild "$input_file" "$output_html_file"; then
-        echo -e "Skipping unchanged file: ${YELLOW}$(basename "$input_file")${NC}"
+        if((VERBOSE)); then echo -e "Skipping unchanged file: ${YELLOW}$(basename "$input_file")${NC}"; fi
         return 0
     fi
 
-    echo -e "Processing post: ${GREEN}$(basename "$input_file")${NC}"
+    if((VERBOSE)); then echo -e "Processing post: ${GREEN}$(basename "$input_file")${NC}"; fi
 
     # IMPORTANT: Assumes lock_file/unlock_file are sourced/available
     lock_file "$content_cache_file"
@@ -319,10 +321,10 @@ convert_markdown() {
     # Generate related posts if enabled and tags exist
     local related_posts_html=""
     if [ "${ENABLE_RELATED_POSTS:-true}" = true ] && [ -n "$tags" ]; then
-        echo -e "${BLUE}DEBUG: Generating related posts for $slug with tags: $tags${NC}"
+        if((VERBOSE)); then echo -e "${BLUE}DEBUG: Generating related posts for $slug with tags: $tags${NC}"; fi
         related_posts_html=$(generate_related_posts "$slug" "$tags" "$date" "${RELATED_POSTS_COUNT:-3}")
     else
-        echo -e "${BLUE}DEBUG: Skipping related posts for $slug - ENABLE_RELATED_POSTS=${ENABLE_RELATED_POSTS:-true}, tags=$tags${NC}"
+        if((VERBOSE)); then echo -e "${BLUE}DEBUG: Skipping related posts for $slug - ENABLE_RELATED_POSTS=${ENABLE_RELATED_POSTS:-true}, tags=$tags${NC}"; fi
     fi
     
     # Construct article body
@@ -362,7 +364,7 @@ convert_markdown() {
 
 # Process all markdown files listed in the file index
 process_all_markdown_files() {
-    echo -e "${YELLOW}Processing markdown posts...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Processing markdown posts...${NC}"; fi
 
     local file_index="${CACHE_DIR:-.bssg_cache}/file_index.txt"
     local modified_tags_list="${CACHE_DIR:-.bssg_cache}/modified_tags.list" # Define path for modified tags
@@ -376,10 +378,10 @@ process_all_markdown_files() {
 
     local total_file_count=$(wc -l < "$file_index")
     if [ "$total_file_count" -eq 0 ]; then
-        echo -e "${YELLOW}No posts found in file index. Skipping post generation.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}No posts found in file index. Skipping post generation.${NC}"; fi
         return 0
     fi
-    echo -e "Checking ${GREEN}$total_file_count${NC} potential posts listed in index."
+    if((VERBOSE)); then echo -e "Checking ${GREEN}$total_file_count${NC} potential posts listed in index."; fi
 
     # --- OPTIMIZATION: Quick check if any posts need rebuilding ---
     local needs_pass1=false
@@ -387,9 +389,9 @@ process_all_markdown_files() {
 
     # Only do expensive Pass 1 if related posts are enabled AND posts might need rebuilding
     if [ "${ENABLE_RELATED_POSTS:-true}" = true ]; then
-        echo -e "${BLUE}DEBUG: Related posts enabled, starting quick scan...${NC}"
+        if((VERBOSE)); then echo -e "${BLUE}DEBUG: Related posts enabled, starting quick scan...${NC}"; fi
         # Quick scan to see if ANY posts need rebuilding before doing expensive Pass 1
-        echo -e "${YELLOW}Quick scan: Checking if any posts need rebuilding...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Quick scan: Checking if any posts need rebuilding...${NC}"; fi
         
         while IFS= read -r line; do
             local file filename title date lastmod tags slug image image_caption description author_name author_email
@@ -437,13 +439,13 @@ process_all_markdown_files() {
             fi
         done < "$file_index"
         
-        echo -e "Quick scan result: ${GREEN}$posts_needing_rebuild${NC} posts need rebuilding"
+        if((VERBOSE)); then echo -e "Quick scan result: ${GREEN}$posts_needing_rebuild${NC} posts need rebuilding"; fi
     fi
 
     # --- PASS 1: Only run if needed (posts need rebuilding AND related posts enabled) ---
     if [ "$needs_pass1" = true ] && [ "${ENABLE_RELATED_POSTS:-true}" = true ]; then
-        echo -e "${BLUE}DEBUG: Both needs_pass1=true and ENABLE_RELATED_POSTS=true, running Pass 1...${NC}"
-        echo -e "${YELLOW}Pass 1: Identifying modified tags for related posts cache invalidation...${NC}"
+        if((VERBOSE)); then echo -e "${BLUE}DEBUG: Both needs_pass1=true and ENABLE_RELATED_POSTS=true, running Pass 1...${NC}"; fi
+        if((VERBOSE)); then echo -e "${YELLOW}Pass 1: Identifying modified tags for related posts cache invalidation...${NC}"; fi
         
         # Clear previous modified tags lists
         rm -f "$modified_tags_list"
@@ -555,11 +557,11 @@ process_all_markdown_files() {
             export RELATED_POSTS_INVALIDATED_LIST
         fi
     else
-        echo -e "${BLUE}DEBUG: Pass 1 skipped - needs_pass1=$needs_pass1, ENABLE_RELATED_POSTS=${ENABLE_RELATED_POSTS:-true}${NC}"
+        if((VERBOSE)); then echo -e "${BLUE}DEBUG: Pass 1 skipped - needs_pass1=$needs_pass1, ENABLE_RELATED_POSTS=${ENABLE_RELATED_POSTS:-true}${NC}"; fi
     fi
 
     # --- PASS 2: Process posts with proper rebuild flags ---
-    echo -e "${YELLOW}Pass 2: Processing posts...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Pass 2: Processing posts...${NC}"; fi
 
     # Pre-filter files that need rebuilding
     local files_to_process_list=()
@@ -610,7 +612,7 @@ process_all_markdown_files() {
         if [ "$needs_rebuild" = false ] && [ -n "${RELATED_POSTS_INVALIDATED_LIST:-}" ] && [ -f "$RELATED_POSTS_INVALIDATED_LIST" ]; then
             if grep -Fxq "$slug" "$RELATED_POSTS_INVALIDATED_LIST" 2>/dev/null; then
                 needs_rebuild=true # Related posts cache was invalidated
-                echo -e "Rebuilding ${GREEN}$(basename "$file")${NC} due to related posts cache invalidation"
+                if((VERBOSE)); then echo -e "Rebuilding ${GREEN}$(basename "$file")${NC} due to related posts cache invalidation"; fi
             fi
         fi
 
@@ -619,19 +621,19 @@ process_all_markdown_files() {
             files_to_process_count=$((files_to_process_count + 1))
         else
             # Only print skip message if not rebuilding
-            echo -e "Skipping unchanged file: ${YELLOW}$(basename "$file")${NC}"
+            if((VERBOSE)); then echo -e "Skipping unchanged file: ${YELLOW}$(basename "$file")${NC}"; fi
             skipped_count=$((skipped_count + 1))
         fi
     done < "$file_index"
 
     # Check if any files need processing
     if [ $files_to_process_count -eq 0 ]; then
-        echo -e "${GREEN}All $total_file_count posts are up to date.${NC}"
-        echo -e "${GREEN}Markdown posts processing complete!${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}All $total_file_count posts are up to date.${NC}"; fi
+        if((VERBOSE)); then echo -e "${GREEN}Markdown posts processing complete!${NC}"; fi
         return 0
     fi
 
-    echo -e "Found ${GREEN}$files_to_process_count${NC} posts needing processing out of $total_file_count (Skipped: $skipped_count)."
+    if((VERBOSE)); then echo -e "Found ${GREEN}$files_to_process_count${NC} posts needing processing out of $total_file_count (Skipped: $skipped_count)."; fi
 
     # Define a function for processing a single file line from the *filtered* list
     process_single_file_for_rebuild() {
@@ -669,7 +671,7 @@ process_all_markdown_files() {
 
     # Use GNU parallel if available
     if [ "${HAS_PARALLEL:-false}" = true ]; then
-        echo -e "${GREEN}Using GNU parallel to process $files_to_process_count posts${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Using GNU parallel to process $files_to_process_count posts${NC}"; fi
         local cores=1
         if command -v nproc > /dev/null 2>&1; then cores=$(nproc);
         elif command -v sysctl > /dev/null 2>&1; then cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 1); fi
@@ -691,14 +693,14 @@ process_all_markdown_files() {
         printf "%s\n" "${files_to_process_list[@]}" | parallel --jobs "$cores" --will-cite process_single_file_for_rebuild {} || { echo -e "${RED}Parallel post processing failed.${NC}"; exit 1; }
     else
         # Sequential processing for filtered list
-        echo -e "${YELLOW}Using sequential processing for $files_to_process_count posts${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Using sequential processing for $files_to_process_count posts${NC}"; fi
         local line
         for line in "${files_to_process_list[@]}"; do
             process_single_file_for_rebuild "$line"
         done
     fi
 
-    echo -e "${GREEN}Markdown posts processing complete!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Markdown posts processing complete!${NC}"; fi
 }
 
 # --- Post Generation Functions --- END ---

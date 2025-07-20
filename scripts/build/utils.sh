@@ -4,6 +4,8 @@
 # Common functions and variables used across build scripts.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE         utils.sh: $0"; fi
+
 # Colors for output messages
 if [[ -t 1 ]] && [[ -z $NO_COLOR ]]; then
     RED='\033[0;31m'
@@ -26,18 +28,24 @@ print_error() {
 }
 
 print_warning() {
-    # Print message in yellow to stderr
-    echo -e "${YELLOW}[WARNING]${NC} $1" >&2
+    if((VERBOSE)); then
+        # Print message in yellow to stderr
+        echo -e "${YELLOW}[WARNING]${NC} $1" >&2
+    fi
 }
 
 print_success() {
-    # Print message in green to stdout
-    echo -e "${GREEN}[SUCCESS]${NC} $1"
+    if((VERBOSE)) && ((VERBOSE > 1)); then
+        # Print message in green to stdout
+        echo -e "${GREEN}[SUCCESS]${NC} $1"
+    fi
 }
 
 print_info() {
-    # Print message in blue to stdout
-    echo -e "${BLUE}[INFO]${NC} $1"
+    if((VERBOSE)) && ((VERBOSE > 1)); then
+        # Print message in blue to stdout
+        echo -e "${BLUE}[INFO]${NC} $1"
+    fi
 }
 # --- Printing Functions --- END ---
 

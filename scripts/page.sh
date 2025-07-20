@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          page.sh: $0"; fi
+
 set -e
 
 
@@ -17,14 +19,14 @@ VI_FALLBACK=false
 # Use inherited color variables (e.g. $YELLOW, $NC)
 if [ -z "$EDITOR" ]; then
     if command -v nano &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}"; fi # Use inherited vars
         EDITOR="nano"
     elif command -v vi &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}"; fi # Use inherited vars
         EDITOR="vi"
         VI_FALLBACK=true
     else
-        echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}" # Use inherited vars
+        if ((VERBOSE)); then echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}"; fi # Use inherited vars
         exit 1
     fi
 fi
@@ -109,7 +111,8 @@ create_page() {
     fi
     
     # Get page title
-    echo -e "${YELLOW}Enter page title:${NC}"
+    if ((VERBOSE)); then echo -e "${YELLOW}Enter page title:${NC}"
+    else echo -en "${YELLOW}Enter page title:${NC}"; fi
     read -r title
     
     if [ -z "$title" ]; then
@@ -204,14 +207,14 @@ EOF
     
     # Build site if not a draft
     if [ "$draft_mode" = false ]; then
-        echo "New page created. Performing full site rebuild (clean + force)..."
+        if ((VERBOSE)); then echo "New page created. Performing full site rebuild (clean + force)..."; fi
         if ! ./scripts/build/main.sh --clean-output --force-rebuild; then
             echo -e "${RED}Error: Failed to build the site after creating the page.${NC}"
             exit 1
         fi
-        echo -e "${GREEN}Page '$title' created successfully and site rebuilt.${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Page '$title' created successfully and site rebuilt.${NC}"; fi
     else
-        echo -e "${GREEN}Draft page '$title' saved successfully.${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Draft page '$title' saved successfully.${NC}"; fi
     fi
 }
 
@@ -219,10 +222,14 @@ EOF
 edit_file() {
     local file="$1"
     
-    $EDITOR "$file"
+    if ((VERBOSE)); then 
+        $EDITOR "$file"
+    else
+        $EDITOR "$file" &>/dev/null
+    fi
     
     if [ "$?" -eq 0 ]; then
-        echo -e "${GREEN}File saved: $file${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}File saved: $file${NC}"; fi
     else
         echo -e "${RED}Error: Failed to edit file${NC}"
         exit 1

@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          post.sh: $0"; fi
+
 set -e
 
 # Flag to track if vi is used as fallback
@@ -121,13 +123,14 @@ interactive_post() {
 
     # If a draft file is specified, edit it
     if [ -n "$draft_file" ]; then
-        echo "Editing existing draft: $draft_file"
+        if ((VERBOSE)); then echo "Editing existing draft: $draft_file"; fi
         edit_file "$draft_file"
         exit 0
     fi
 
     # Get post title
-    echo -e "${YELLOW}Enter post title:${NC}"
+    if ((VERBOSE)); then echo -e "${YELLOW}Enter post title:${NC}";
+    else echo -en "${YELLOW}Enter post title:${NC}"; fi
     read -r title
 
     if [ -z "$title" ]; then
@@ -163,10 +166,10 @@ interactive_post() {
     # The main script logic handles the -d/--draft flag positioning
     if [ "$IS_DRAFT" = true ]; then
         output_path="$DRAFTS_DIR/$filename"
-        echo "Saving as draft: $output_path"
+        if ((verbose)); then echo "Saving as draft: $output_path"; fi
     else
         output_path="$SRC_DIR/$filename"
-        echo "Saving post: $output_path"
+        if ((verbose)); then echo "Saving post: $output_path"; fi
     fi
 
     # Check if file already exists
@@ -257,7 +260,12 @@ EOF
 edit_file() {
     local file="$1"
 
-    if ! "$EDITOR" "$file"; then
+    if ((VERBOSE)); then 
+        $EDITOR "$file"
+    else
+        $EDITOR "$file" &>/dev/null
+    fi
+    if [ $? -ne 0 ]; then
        echo -e "${RED}Error: Editor '$EDITOR' failed or exited with non-zero status while editing '$file'.${NC}" >&2
        # Decide if this should be a fatal error. Usually yes.
        exit 1
@@ -271,7 +279,7 @@ edit_file() {
         # For now, we'll keep it, but this could be enhanced.
     fi
 
-    echo -e "${GREEN}File editing session finished for: $file${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}File editing session finished for: $file${NC}"; fi
 }
 
 # --- Main Script Logic ---
@@ -375,7 +383,7 @@ if [ "$INTERACTIVE_MODE" = true ]; then
     # IS_DRAFT is handled globally, no need to pass -d
     if [ -n "$DRAFT_FILE_ARG" ]; then interactive_args+=("$DRAFT_FILE_ARG"); fi
 
-    echo "Starting interactive post creation..."
+    if ((VERBOSE)); then echo "Starting interactive post creation..."; fi
     interactive_post "${interactive_args[@]}"
 else
     # --- Non-Interactive (Command-Line) Mode ---

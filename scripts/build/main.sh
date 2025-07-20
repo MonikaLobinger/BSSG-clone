@@ -4,9 +4,11 @@
 # Main script to coordinate the static site build process.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          main.sh: $0"; fi
+
 set -e # Exit immediately if a command exits with a non-zero status.
 
-echo "BSSG Build Process - Starting..."
+if((VERBOSE)); then echo "BSSG Build Process - Starting..."; fi
 BUILD_START_TIME=$(date +%s)
 
 # Determine the base directory of the scripts/build folder
@@ -15,10 +17,10 @@ SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 PROJECT_ROOT="$( dirname "$( dirname "$SCRIPT_DIR" )" )"
 # Check if PROJECT_ROOT is already the current directory to avoid unnecessary cd
 if [ "$PWD" != "$PROJECT_ROOT" ]; then
-  echo "Changing directory to project root: $PROJECT_ROOT"
+  if((VERBOSE)); then echo "Changing directory to project root: $PROJECT_ROOT"; fi
   cd "$PROJECT_ROOT" # Ensure we run from the project root
 else
-  echo "Already in project root: $PROJECT_ROOT"
+  if((VERBOSE)); then echo "Already in project root: $PROJECT_ROOT"; fi
 fi
 
 # --- Load Config First ---
@@ -37,7 +39,7 @@ fi
 # Random theme logic might need adjustment if THEME is purely from env var
 # Check if THEME is set to 'random' from the environment
 if [[ "${THEME:-default}" == "random" ]]; then
-    echo -e "${YELLOW}Theme set to random, selecting a random theme...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Theme set to random, selecting a random theme...${NC}"; fi
     # Find available themes (directories in THEMES_DIR)
     available_themes=()
     if [ -d "${THEMES_DIR:-themes}" ]; then
@@ -57,9 +59,9 @@ if [[ "${THEME:-default}" == "random" ]]; then
         # Select a random theme index
         random_index=$(( RANDOM % num_themes ))
         THEME="${available_themes[$random_index]}"
-        echo -e "${GREEN}Randomly selected theme: $THEME${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Randomly selected theme: $THEME${NC}"; fi
     else
-        echo -e "${RED}Error: No themes found in '$THEMES_DIR' to select randomly. Defaulting to 'default'.${NC}"
+        if((VERBOSE)); then echo -e "${RED}Error: No themes found in '$THEMES_DIR' to select randomly. Defaulting to 'default'.${NC}"; fi
         THEME="default"
     fi
 fi
@@ -82,20 +84,20 @@ fi
 source "${SCRIPT_DIR}/utils.sh" || { echo -e "\033[0;31mError: Failed to source utils.sh\033[0m"; exit 1; }
 
 # Print the theme being used for this build (final value after potential random selection)
-echo -e "${GREEN}Using theme: ${THEME}${NC}"
+if((VERBOSE)); then echo -e "${GREEN}Using theme: ${THEME}${NC}"; fi
 
-echo "Loaded utilities."
+if((VERBOSE)); then echo "Loaded utilities."; fi
 
 # Check Dependencies
 # shellcheck source=deps.sh
 source "${SCRIPT_DIR}/deps.sh" || { echo -e "${RED}Error: Failed to source deps.sh${NC}"; exit 1; }
 check_dependencies # Call the function to perform checks and export HAS_PARALLEL
-echo "Checked dependencies. Parallel available: ${HAS_PARALLEL:-false}"
+if((VERBOSE)); then echo "Checked dependencies. Parallel available: ${HAS_PARALLEL:-false}"; fi
 
 # Source Cache Manager (defines cache functions)
 # shellcheck source=cache.sh
 source "${SCRIPT_DIR}/cache.sh" || { echo -e "${RED}Error: Failed to source cache.sh${NC}"; exit 1; }
-echo "Loaded cache manager."
+if((VERBOSE)); then echo "Loaded cache manager."; fi
 
 # Check if config changed BEFORE updating the hash file, store status for later use
 BSSG_CONFIG_CHANGED_STATUS=1 # Default to 1 (not changed)
@@ -110,7 +112,7 @@ export BSSG_CONFIG_CHANGED_STATUS
 # --- Add check for CLEAN_OUTPUT influencing FORCE_REBUILD --- START ---
 if [ "${CLEAN_OUTPUT:-false}" = true ]; then
     if [ "${FORCE_REBUILD:-false}" != true ]; then
-        echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"; fi
         FORCE_REBUILD=true
         export FORCE_REBUILD # Ensure the variable is exported if changed here
     fi
@@ -119,12 +121,12 @@ fi
 
 # Handle --force-rebuild first
 if [ "${FORCE_REBUILD:-false}" = true ]; then
-    echo -e "${YELLOW}Force rebuild enabled, deleting entire cache directory (${CACHE_DIR:-.bssg_cache})...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Force rebuild enabled, deleting entire cache directory (${CACHE_DIR:-.bssg_cache})...${NC}"; fi
     rm -rf "${CACHE_DIR:-.bssg_cache}"
-    echo -e "${GREEN}Cache deleted!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Cache deleted!${NC}"; fi
 fi
 
-echo "Ensuring cache directory structure exists... (${CACHE_DIR:-.bssg_cache})"
+if((VERBOSE)); then echo "Ensuring cache directory structure exists... (${CACHE_DIR:-.bssg_cache})"; fi
 mkdir -p "${CACHE_DIR:-.bssg_cache}/meta" "${CACHE_DIR:-.bssg_cache}/content"
 
 # Create initial config hash *after* ensuring cache dir exists
@@ -133,19 +135,19 @@ create_config_hash
 
 # Handle --clean-output flag (using logic moved from original main/clean_output_directory)
 if [ "${CLEAN_OUTPUT:-false}" = true ]; then
-    echo -e "${YELLOW}Cleaning output directory (${OUTPUT_DIR:-output})...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Cleaning output directory (${OUTPUT_DIR:-output})...${NC}"; fi
     if [ -d "${OUTPUT_DIR:-output}" ]; then
         # Make sure OUTPUT_DIR is not empty or / before removing
         if [ -n "${OUTPUT_DIR:-output}" ] && [ "${OUTPUT_DIR:-output}" != "/" ]; then
              rm -rf "${OUTPUT_DIR:?}"/* # Safe rm -rf requires var to be non-empty
-             echo -e "${GREEN}Output directory cleaned!${NC}"
+             if((VERBOSE)); then echo -e "${GREEN}Output directory cleaned!${NC}"; fi
         else
-             echo -e "${RED}Error: Cannot clean - OUTPUT_DIR is empty or set to root directory!${NC}"
+             if((VERBOSE)); then echo -e "${RED}Error: Cannot clean - OUTPUT_DIR is empty or set to root directory!${NC}"; fi
              # Optionally exit here if this is considered a fatal error
              # exit 1
         fi
     else
-        echo -e "${YELLOW}Output directory (${OUTPUT_DIR:-output}) does not exist, no need to clean.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Output directory (${OUTPUT_DIR:-output}) does not exist, no need to clean.${NC}"; fi
     fi
 fi
 
@@ -153,13 +155,13 @@ fi
 # Moved up before indexing as indexing uses some content functions (e.g., generate_slug)
 # shellcheck source=content.sh
 source "${SCRIPT_DIR}/content.sh" || { echo -e "${RED}Error: Failed to source content.sh${NC}"; exit 1; }
-echo "Loaded content processing functions."
+if((VERBOSE)); then echo "Loaded content processing functions."; fi
 
 # Source Indexing Script (defines index building functions)
 # Moved up before preload_templates
 # shellcheck source=indexing.sh
 source "${SCRIPT_DIR}/indexing.sh" || { echo -e "${RED}Error: Failed to source indexing.sh${NC}"; exit 1; }
-echo "Loaded indexing functions."
+if((VERBOSE)); then echo "Loaded indexing functions."; fi
 
 # --- Build Intermediate Indexes ---
 # Moved up before preload_templates
@@ -167,7 +169,7 @@ echo "Loaded indexing functions."
 file_index_file="${CACHE_DIR:-.bssg_cache}/file_index.txt"
 file_index_prev_file="${CACHE_DIR:-.bssg_cache}/file_index_prev.txt"
 if [ -f "$file_index_file" ]; then
-    echo "Snapshotting previous file index to $file_index_prev_file" >&2 # Debug
+    if((VERBOSE)); then echo "Snapshotting previous file index to $file_index_prev_file" >&2; fi # Debug
     cp "$file_index_file" "$file_index_prev_file"
 else
     # Ensure previous file doesn't exist if current doesn't
@@ -180,7 +182,7 @@ optimized_build_file_index || { echo -e "${RED}Error: Failed to build file index
 tags_index_file="${CACHE_DIR:-.bssg_cache}/tags_index.txt"
 tags_index_prev_file="${CACHE_DIR:-.bssg_cache}/tags_index_prev.txt"
 if [ -f "$tags_index_file" ]; then
-    echo "Snapshotting previous tags index to $tags_index_prev_file" >&2 # Debug
+    if((VERBOSE)); then echo "Snapshotting previous tags index to $tags_index_prev_file" >&2; fi # Debug
     cp "$tags_index_file" "$tags_index_prev_file"
 else
     # Ensure previous file doesn't exist if current doesn't
@@ -200,7 +202,7 @@ build_tags_index || { echo -e "${RED}Error: Failed to build tags index.${NC}"; e
 authors_index_file="${CACHE_DIR:-.bssg_cache}/authors_index.txt"
 authors_index_prev_file="${CACHE_DIR:-.bssg_cache}/authors_index_prev.txt"
 if [ -f "$authors_index_file" ]; then
-    echo "Snapshotting previous authors index to $authors_index_prev_file" >&2 # Debug
+    if((VERBOSE)); then echo "Snapshotting previous authors index to $authors_index_prev_file" >&2; fi # Debug
     cp "$authors_index_file" "$authors_index_prev_file"
 else
     # Ensure previous file doesn't exist if current doesn't
@@ -219,7 +221,7 @@ if [ "${ENABLE_ARCHIVES:-false}" = true ]; then
     archive_index_file="${CACHE_DIR:-.bssg_cache}/archive_index.txt"
     archive_index_prev_file="${CACHE_DIR:-.bssg_cache}/archive_index_prev.txt"
     if [ -f "$archive_index_file" ]; then
-        echo "Snapshotting previous archive index to $archive_index_prev_file" >&2 # Debug
+        if((VERBOSE)); then echo "Snapshotting previous archive index to $archive_index_prev_file" >&2; fi # Debug
         cp "$archive_index_file" "$archive_index_prev_file"
     else
         # Ensure previous file doesn't exist if current doesn't
@@ -231,18 +233,18 @@ if [ "${ENABLE_ARCHIVES:-false}" = true ]; then
     identify_affected_archive_months || { echo -e "${RED}Error: Failed to identify affected archive months.${NC}"; exit 1; }
     # --- End Change ---
 fi
-echo "Built intermediate cache indexes."
+if((VERBOSE)); then echo "Built intermediate cache indexes."; fi
 
 # Load Templates (and generate dynamic menus, exports vars like HEADER_TEMPLATE)
 # Moved down after indexing
 # shellcheck source=templates.sh
 source "${SCRIPT_DIR}/templates.sh" || { echo -e "${RED}Error: Failed to source templates.sh${NC}"; exit 1; }
 preload_templates # Call the function
-echo "Loaded and processed templates."
+if((VERBOSE)); then echo "Loaded and processed templates."; fi
 
 # --- Pre-calculate Max Template/Locale Time --- START ---
 # Moved down, should happen after templates are loaded
-echo "Pre-calculating latest template/locale modification time..."
+if((VERBOSE)); then echo "Pre-calculating latest template/locale modification time..."; fi
 # IMPORTANT: Requires TEMPLATES_DIR, THEMES_DIR, THEME, LOCALE_DIR, SITE_LANG, get_file_mtime to be available
 latest_template_locale_time=0
 
@@ -277,12 +279,12 @@ if (( locale_time > latest_template_locale_time )); then
 fi
 
 export BSSG_MAX_TEMPLATE_LOCALE_TIME=$latest_template_locale_time
-echo "Latest template/locale time: $BSSG_MAX_TEMPLATE_LOCALE_TIME (Header: $header_time, Footer: $footer_time, Locale: $locale_time)"
+if((VERBOSE)); then echo "Latest template/locale time: $BSSG_MAX_TEMPLATE_LOCALE_TIME (Header: $header_time, Footer: $footer_time, Locale: $locale_time)"; fi
 # --- Pre-calculate Max Template/Locale Time --- END ---
 
 # --- Prepare for Parallel Processing ---
 if [ "${HAS_PARALLEL:-false}" = true ]; then
-    echo "Exporting functions and variables for parallel processing..."
+    if((VERBOSE)); then echo "Exporting functions and variables for parallel processing..."; fi
     # Export general utility/content/cache functions needed by multiple generation steps
     # Specific generation functions (e.g., process_single_file) are exported within their respective scripts before parallel call
     export -f file_needs_rebuild common_rebuild_check get_file_mtime lock_file unlock_file # from cache.sh
@@ -296,7 +298,7 @@ if [ "${HAS_PARALLEL:-false}" = true ]; then
     # Export the pre-calculated time for parallel jobs
     export BSSG_MAX_TEMPLATE_LOCALE_TIME
 
-    echo "Core parallel exports complete."
+    if((VERBOSE)); then echo "Core parallel exports complete."; fi
 fi
 
 # --- Related Posts Cache Invalidation --- START ---
@@ -313,7 +315,7 @@ fi
 # shellcheck source=generate_posts.sh
 source "${SCRIPT_DIR}/generate_posts.sh" || { echo -e "${RED}Error: Failed to source generate_posts.sh${NC}"; exit 1; }
 process_all_markdown_files || { echo -e "${RED}Error: Post processing failed.${NC}"; exit 1; }
-echo "Generated post HTML files."
+if((VERBOSE)); then echo "Generated post HTML files."; fi
 
 # --- Post Generation --- END ---
 
@@ -331,7 +333,7 @@ process_all_pages || { echo -e "${RED}Error: Page processing failed.${NC}"; exit
 source "$SCRIPT_DIR/generate_tags.sh" || { echo -e "${RED}Error: Failed to source generate_tags.sh${NC}"; exit 1; }
 # Call the main function from the sourced script
 generate_tag_pages || { echo -e "${RED}Error: Tag page generation failed.${NC}"; exit 1; }
-echo "Generated tag list pages."
+if((VERBOSE)); then echo "Generated tag list pages."; fi
 # --- Tag Page Generation --- END ---
 
 # --- Author Page Generation --- START ---
@@ -343,7 +345,7 @@ if [ "${ENABLE_AUTHOR_PAGES:-true}" = true ]; then
     # Call the main generation function 
     # It will internally use AFFECTED_AUTHORS and AUTHORS_INDEX_NEEDS_REBUILD
     generate_author_pages || { echo -e "${RED}Error: Author page generation failed.${NC}"; exit 1; }
-    echo "Generated author pages."
+    if((VERBOSE)); then echo "Generated author pages."; fi
 fi
 # --- Author Page Generation --- END ---
 
@@ -357,7 +359,7 @@ if [ "${ENABLE_ARCHIVES:-false}" = true ]; then
     # Call the main generation function 
     # It will internally use AFFECTED_ARCHIVE_MONTHS and ARCHIVE_INDEX_NEEDS_REBUILD
     generate_archive_pages || { echo -e "${RED}Error: Archive page generation failed.${NC}"; exit 1; }
-    echo "Generated archive pages."
+    if((VERBOSE)); then echo "Generated archive pages."; fi
 fi
 # --- Archive Page Generation --- END ---
 
@@ -367,7 +369,7 @@ fi
 source "$SCRIPT_DIR/generate_index.sh" || { echo -e "${RED}Error: Failed to source generate_index.sh${NC}"; exit 1; }
 # Call the main function from the sourced script
 generate_index || { echo -e "${RED}Error: Index page generation failed.${NC}"; exit 1; }
-echo "Generated main index/pagination pages."
+if((VERBOSE)); then echo "Generated main index/pagination pages."; fi
 # --- Main Index Page Generation --- END ---
 
 # --- Feed Generation --- START ---
@@ -375,11 +377,11 @@ echo "Generated main index/pagination pages."
 # shellcheck source=generate_feeds.sh disable=SC1091
 source "$SCRIPT_DIR/generate_feeds.sh" || { echo -e "${RED}Error: Failed to source generate_feeds.sh${NC}"; exit 1; }
 # Call the functions from the sourced script
-echo "Timing sitemap generation..."
+if((VERBOSE)); then echo "Timing sitemap generation..."; fi
 generate_sitemap || echo -e "${YELLOW}Sitemap generation failed, continuing build...${NC}" # Allow failure
-echo "Timing RSS feed generation..."
+if((VERBOSE)); then echo "Timing RSS feed generation..."; fi
 generate_rss || echo -e "${YELLOW}RSS feed generation failed, continuing build...${NC}" # Allow failure
-echo "Generated RSS feed and sitemap."
+if((VERBOSE)); then echo "Generated RSS feed and sitemap."; fi
 # --- Feed Generation --- END ---
 
 # --- Secondary Pages Index Generation --- START ---
@@ -392,9 +394,9 @@ if [ -n "$SECONDARY_PAGES" ] && [ "$SECONDARY_PAGES" != "()" ]; then
     # shellcheck source=generate_secondary_pages.sh disable=SC1091
     source "$SCRIPT_DIR/generate_secondary_pages.sh" || { echo -e "${RED}Error: Failed to source generate_secondary_pages.sh${NC}"; exit 1; }
     generate_pages_index || echo -e "${YELLOW}Secondary pages index generation failed, continuing build...${NC}" # Allow failure
-    echo "Generated secondary pages index."
+    if((VERBOSE)); then echo "Generated secondary pages index."; fi
 else
-    echo "No secondary pages defined, skipping secondary index generation."
+    if((VERBOSE)); then echo "No secondary pages defined, skipping secondary index generation."; fi
 fi
 # --- Secondary Pages Index Generation --- END ---
 
@@ -403,23 +405,23 @@ fi
 # shellcheck source=assets.sh disable=SC1091
 source "$SCRIPT_DIR/assets.sh" || { echo -e "${RED}Error: Failed to source assets.sh${NC}"; exit 1; }
 # Copy static assets
-echo "Timing static files copy..."
+if((VERBOSE)); then echo "Timing static files copy..."; fi
 copy_static_files || { echo -e "${RED}Error: Failed to copy static assets.${NC}"; exit 1; }
 # Process CSS files (includes theme asset copy)
-echo "Timing CSS/Theme processing..."
+if((VERBOSE)); then echo "Timing CSS/Theme processing..."; fi
 create_css "$OUTPUT_DIR" "$THEME" || { echo -e "${RED}Error: Failed to process CSS.${NC}"; exit 1; } # Pass OUTPUT_DIR and THEME
-echo "Handled static assets and CSS."
+if((VERBOSE)); then echo "Handled static assets and CSS."; fi
 # --- Asset Handling --- END ---
 
 # --- Post Processing --- START ---
 # Source and run Post Processor
 # shellcheck source=post_process.sh disable=SC1091
 source "$SCRIPT_DIR/post_process.sh" || { echo -e "${RED}Error: Failed to source post_process.sh${NC}"; exit 1; }
-echo "Timing URL post-processing..."
+if((VERBOSE)); then echo "Timing URL post-processing..."; fi
 post_process_urls || echo -e "${YELLOW}URL post-processing failed, continuing...${NC}" # Allow failure
-echo "Timing output permissions fix..."
+if((VERBOSE)); then echo "Timing output permissions fix..."; fi
 fix_output_permissions || echo -e "${YELLOW}Fixing output permissions failed, continuing...${NC}" # Allow failure
-echo "Completed post-processing."
+if((VERBOSE)); then echo "Completed post-processing."; fi
 # --- Post Processing --- END ---
 
 # --- Final Cache Update --- START ---
@@ -427,7 +429,7 @@ create_config_hash
 # --- Final Cache Update --- END ---
 
 # --- Final Cleanup --- START ---
-echo "Cleaning up previous index files..."
+if((VERBOSE)); then echo "Cleaning up previous index files..."; fi
 rm -f "${CACHE_DIR:-.bssg_cache}/file_index_prev.txt"
 rm -f "${CACHE_DIR:-.bssg_cache}/tags_index_prev.txt"
 rm -f "${CACHE_DIR:-.bssg_cache}/authors_index_prev.txt"
@@ -450,7 +452,7 @@ precompress_assets() {
         return
     fi
 
-    echo "Starting pre-compression of assets..."
+    if((VERBOSE)); then echo "Starting pre-compression of assets..."; fi
 
     # 1. Cleanup: Remove any .gz file that does not have a corresponding original file.
     # This handles cases where original files were deleted.
@@ -458,7 +460,7 @@ precompress_assets() {
     find "${OUTPUT_DIR}" -type f -name "*.gz" -print0 | while IFS= read -r -d '' gzfile; do
         original_file="${gzfile%.gz}"
         if [ ! -f "$original_file" ]; then
-            echo "Removing stale compressed file: $gzfile"
+            if((VERBOSE)); then echo "Removing stale compressed file: $gzfile"; fi
             rm -- "$gzfile"
         fi
     done
@@ -469,14 +471,14 @@ precompress_assets() {
         gzfile="${file}.gz"
         # Compress if the .gz file doesn't exist, or if the original file is newer.
         if [ ! -f "$gzfile" ] || [ "$file" -nt "$gzfile" ]; then
-            echo "Compressing: $file"
+            if((VERBOSE)); then echo "Compressing: $file"; fi
             # Use gzip with best compression (-9) and write to stdout, then redirect.
             # This is a robust way to handle output and overwriting.
             gzip -c -9 -- "$file" > "$gzfile"
         fi
     done
 
-    echo "Asset pre-compression finished."
+    if((VERBOSE)); then echo "Asset pre-compression finished."; fi
 }
 
 # Execute the asset compression.
@@ -487,15 +489,15 @@ precompress_assets
 deploy_now="false"
 if [[ "${CMD_DEPLOY_OVERRIDE:-unset}" == "true" ]]; then # Use default value for safety
     deploy_now="true"
-    echo -e "${YELLOW}Deployment forced via command line (--deploy).${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Deployment forced via command line (--deploy).${NC}"; fi
 elif [[ "${CMD_DEPLOY_OVERRIDE:-unset}" == "false" ]]; then
     deploy_now="false"
-    echo -e "${YELLOW}Deployment skipped via command line (--no-deploy).${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Deployment skipped via command line (--no-deploy).${NC}"; fi
 elif [[ "${DEPLOY_AFTER_BUILD:-false}" == "true" ]]; then
     deploy_now="true"
-    echo "Deployment enabled via configuration (DEPLOY_AFTER_BUILD=true)."
+    if((VERBOSE)); then echo "Deployment enabled via configuration (DEPLOY_AFTER_BUILD=true)."; fi
 else
-    echo "Deployment not configured or explicitly disabled."
+    if((VERBOSE)); then echo "Deployment not configured or explicitly disabled."; fi
 fi
 
 if [[ "$deploy_now" == "true" ]]; then
@@ -521,7 +523,7 @@ if [[ "$deploy_now" == "true" ]]; then
         # Check if the effective path exists and is a file
         if [[ -f "$effective_deploy_script" ]]; then
             if [[ -x "$effective_deploy_script" ]]; then
-                echo -e "${GREEN}Executing deployment script: $effective_deploy_script...${NC}"
+                if((VERBOSE)); then echo -e "${GREEN}Executing deployment script: $effective_deploy_script...${NC}"; fi
                 DEPLOY_START_TIME=$(date +%s)
                 # Execute the script from the project root context
                 # Pass OUTPUT_DIR and SITE_URL as potentially useful arguments
@@ -529,7 +531,7 @@ if [[ "$deploy_now" == "true" ]]; then
                 if (cd "$PROJECT_ROOT" && "$effective_deploy_script" "$OUTPUT_DIR" "$SITE_URL"); then
                     DEPLOY_END_TIME=$(date +%s)
                     DEPLOY_DURATION=$((DEPLOY_END_TIME - DEPLOY_START_TIME))
-                    echo -e "${GREEN}Deployment script finished successfully in ${DEPLOY_DURATION} seconds.${NC}"
+                    if((VERBOSE)); then echo -e "${GREEN}Deployment script finished successfully in ${DEPLOY_DURATION} seconds.${NC}"; fi
                 else
                     echo -e "${RED}Error: Deployment script '$effective_deploy_script' failed with exit code $?.${NC}"
                     # Decide if build should fail on deployment failure (e.g., exit 1)
@@ -550,6 +552,6 @@ fi
 
 BUILD_END_TIME=$(date +%s)
 BUILD_DURATION=$((BUILD_END_TIME - BUILD_START_TIME))
-echo "------------------------------------------------------"
+if((VERBOSE)); then echo "------------------------------------------------------"; fi
 echo -e "${GREEN}Build process completed in ${BUILD_DURATION} seconds.${NC}"
 exit 0 

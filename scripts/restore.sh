@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE       restore.sh: $0"; fi
+
 # This script RELIES on environment variables set by config_loader.sh
 # It should be called via the main bssg.sh script.
 
@@ -85,7 +87,11 @@ restore_backup() {
     echo "Restore components:"
     $restore_content && echo -e "  ${GREEN}[X] Content (src, drafts, pages)${NC}" || echo -e "  ${RED}[ ] Content (skipped)${NC}"
     $restore_config && echo -e "  ${GREEN}[X] Configuration Files${NC}" || echo -e "  ${RED}[ ] Configuration Files (skipped)${NC}"
-    echo -e "${YELLOW}This will overwrite existing files! Are you sure? (y/N)${NC}"
+    if ((VERBOSE)); then 
+        echo -e "${YELLOW}This will overwrite existing files! Are you sure? (y/N)${NC}"
+    else
+        echo -en "${YELLOW}This will overwrite existing files! Are you sure? (y/N)${NC}"
+    fi
     read -r confirm
 
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
@@ -101,7 +107,12 @@ restore_backup() {
 
     # Extract backup to temporary directory
     print_info "Extracting backup to temporary directory..."
-    if ! tar -xzf "$backup_filepath" -C "$temp_dir"; then
+    if ((VERBOSE)); then 
+        tar -xzf "$backup_filepath" -C "$temp_dir"
+    else
+        tar -xzf "$backup_filepath" -C "$temp_dir" >/dev/null
+    fi
+    if [ $? -ne 0 ]; then
         print_error "Failed to extract backup archive '$backup_filepath'."
         exit 1
     fi
@@ -132,7 +143,12 @@ restore_backup() {
     fi
 
     if [ ${#pre_restore_items[@]} -gt 0 ]; then
-        if tar -czf "$pre_restore_backup_file" "${pre_restore_items[@]}"; then
+        if ((VERBOSE)); then 
+            tar -czf "$pre_restore_backup_file" "${pre_restore_items[@]}"
+        else
+            tar -czf "$pre_restore_backup_file" "${pre_restore_items[@]}" &>/dev/null
+        fi
+        if [ $? -eq 0 ]; then
             print_success "Pre-restore backup created: $pre_restore_backup_file"
         else
             print_warning "Failed to create pre-restore backup."

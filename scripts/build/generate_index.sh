@@ -4,6 +4,8 @@
 # Handles the creation of the main index.html and paginated index pages.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gener.._index.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_index.sh"; exit 1; }
@@ -12,11 +14,11 @@ source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.s
 
 # Generate main index page (homepage) and paginated pages
 generate_index() {
-    echo -e "${YELLOW}Generating index pages...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Generating index pages...${NC}"; fi
     
     # Check if rebuild is needed (using function from cache.sh)
     if ! indexes_need_rebuild; then
-        echo -e "${GREEN}Index pages are up to date, skipping...${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Index pages are up to date, skipping...${NC}"; fi
         return
     fi
     
@@ -39,7 +41,7 @@ generate_index() {
         total_pages=1
     fi
     
-    echo -e "Generating ${GREEN}$total_pages${NC} index pages for ${GREEN}$total_posts${NC} posts"
+    if((VERBOSE)); then echo -e "Generating ${GREEN}$total_pages${NC} index pages for ${GREEN}$total_posts${NC} posts"; fi
     
     # Prepare templates (already exported, but good to have locally)
     local header_content="$HEADER_TEMPLATE"
@@ -64,7 +66,7 @@ generate_index() {
         
         # Skip if index page file is up to date relative to file index
         if ! file_needs_rebuild "$file_index" "$output_file"; then
-            echo -e "Skipping unchanged index page $current_page"
+            if((VERBOSE)); then echo -e "Skipping unchanged index page $current_page"; fi
             return 0
         fi
         
@@ -167,7 +169,7 @@ EOF
             html_content=$(convert_markdown_to_html "$content")
             echo "$html_content" >> $output_file
 
-            echo -e "${GREEN}Used custom index.md with title '$title' as the sole homepage content.${NC}"
+            if((VERBOSE)); then echo -e "${GREEN}Used custom index.md with title '$title' as the sole homepage content.${NC}"; fi
 
             # Append footer and finish for the homepage
             cat >> "$output_file" << EOF
@@ -278,7 +280,7 @@ EOF
             else
                  # No index.md and no posts - display a message or leave blank?
                  # Currently implies a blank content area between header/footer.
-                 echo "No posts found and no custom index.md; homepage will be mostly empty."
+                 if((VERBOSE)); then echo "No posts found and no custom index.md; homepage will be mostly empty."; fi
             fi # End of if total_posts_orig > 0
 
             # Add footer (always needed in the 'else' case)
@@ -288,12 +290,12 @@ EOF
         fi # End of if [ -f "${PAGES_DIR}/index.md" ] ... else ...
 
         # This message will now only be reached if index.md was NOT used.
-        echo -e "Generated index page ${GREEN}$current_page${NC} of ${GREEN}$total_pages${NC}"
+        if((VERBOSE)); then echo -e "Generated index page ${GREEN}$current_page${NC} of ${GREEN}$total_pages${NC}"; fi
     }
     
     # Use GNU parallel if available and beneficial
     if [ "${HAS_PARALLEL:-false}" = true ] && [ "$total_pages" -gt 2 ] ; then
-        echo -e "${GREEN}Using GNU parallel to process index pages${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Using GNU parallel to process index pages${NC}"; fi
         local cores=1
         if command -v nproc > /dev/null 2>&1; then cores=$(nproc);
         elif command -v sysctl > /dev/null 2>&1; then cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 1); fi
@@ -320,7 +322,7 @@ EOF
         seq 1 $total_pages | parallel --jobs $jobs --will-cite process_index_page {} $total_pages "$file_index" $total_posts_orig || { echo -e "${RED}Parallel index page generation failed.${NC}"; exit 1; }
     else
         # Sequential implementation
-        echo -e "${YELLOW}Using sequential processing${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Using sequential processing${NC}"; fi
         local current_page=1
         while [ "$current_page" -le "$total_pages" ]; do
             process_index_page $current_page $total_pages "$file_index" $total_posts_orig
@@ -328,7 +330,7 @@ EOF
         done
     fi
     
-    echo -e "${GREEN}Index pages processed!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Index pages processed!${NC}"; fi
 }
 
 # Make the function available for sourcing

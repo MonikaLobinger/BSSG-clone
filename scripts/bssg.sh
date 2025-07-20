@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!!            bssg.sh: $0"; fi
+
 set -e
 
 # --- Argument Parsing for --config --- START ---
@@ -14,11 +16,26 @@ set -e
 # This allows the specified config file to override defaults.
 CMD_LINE_CONFIG_FILE=""
 declare -a OTHER_ARGS # Array to hold arguments not related to --config
-
+VERBOSE=1
+export VERBOSE
+FFF=0
+export FFF
 while [[ $# -gt 0 ]]; do
     key="$1"
     case $key in
-        --config)
+    -f|--fff) 
+        FFF=1
+        shift # past argument
+        ;;
+    -s|--silent) 
+        VERBOSE=0
+        shift # past argument
+        ;;
+    -v|--verbose) 
+        if (( VERBOSE )); then ((VERBOSE++)); else VERBOSE=1; fi
+        shift # past argument
+        ;;
+    --config)
         if [[ -z "$2" || "$2" == -* ]]; then # Check if value is missing or looks like another flag
             echo -e "${RED}Error: --config option requires a path argument.${NC}" >&2
             exit 1
@@ -27,7 +44,7 @@ while [[ $# -gt 0 ]]; do
         shift # past argument
         shift # past value
         ;;
-        *)    # unknown option or command
+    *)    # unknown option or command
         OTHER_ARGS+=("$1") # save it in an array for later
         shift # past argument
         ;;
@@ -45,11 +62,11 @@ FINAL_CONFIG_OVERRIDE=""
 if [ -n "$CMD_LINE_CONFIG_FILE" ]; then
     # --config flag was used, prioritize it
     FINAL_CONFIG_OVERRIDE="$CMD_LINE_CONFIG_FILE"
-    echo "Info: Using configuration file specified via --config: $FINAL_CONFIG_OVERRIDE"
+    if ((VERBOSE)); then echo "Info: Using configuration file specified via --config: $FINAL_CONFIG_OVERRIDE"; fi
 elif [ -v BSSG_LCONF ] && [ -n "${BSSG_LCONF}" ]; then
     # --config not used, check BSSG_LCONF environment variable
     FINAL_CONFIG_OVERRIDE="${BSSG_LCONF}"
-    echo "Info: Using configuration file specified via BSSG_LCONF environment variable: $FINAL_CONFIG_OVERRIDE"
+    if ((VERBOSE)); then echo "Info: Using configuration file specified via BSSG_LCONF environment variable: $FINAL_CONFIG_OVERRIDE"; fi
 # else
     # Neither --config nor BSSG_LCONF is set, config_loader.sh will check for default config.sh.local
     # No message needed here, config_loader will print messages.
@@ -72,7 +89,7 @@ if [ -f "$CONFIG_LOADER_SCRIPT" ]; then
     # The loader script will handle sourcing it appropriately.
     # shellcheck source=scripts/build/config_loader.sh
     source "$CONFIG_LOADER_SCRIPT" "$FINAL_CONFIG_OVERRIDE"
-    echo "Central configuration loaded via config_loader.sh"
+    if((VERBOSE)); then echo "Central configuration loaded via config_loader.sh"; fi
     # Note: The echo message regarding the loaded local config is now handled within config_loader.sh
 else
     echo -e "${RED}Error: Config loader script not found at '$CONFIG_LOADER_SCRIPT'${NC}" >&2
@@ -101,33 +118,35 @@ show_help() {
     echo "Global Options:"
     echo "  --config <path>            Specify a custom configuration file. Overrides BSSG_LCONF"
     echo "                             and the default config.sh.local."
+    echo "  --verbose, -v              Increase number of information lines"
+    echo "  --silent, -s               No information output at all (besides questions)"
     echo ""
     echo "Environment Variables:"
     echo "  BSSG_LCONF                 Path to a configuration file to use if --config is not set."
     echo ""
     echo "Commands:"
-    echo "  post [-html] [draft_file]    Create a new post or continue editing a draft"
-    echo "                               Use -html to edit in HTML instead of Markdown"
-    echo "  page [-html] [draft_file]    Create a new page or continue editing a draft"
-    echo "                               Use -html to edit in HTML instead of Markdown"
-    echo "  edit [-n] <post_file>     Edit an existing post"
-    echo "                               Use -n to give the post a new name if title changes"
-    echo "  delete [-f] <post_file>      Delete a post"
-    echo "                               Use -f to skip confirmation"
-    echo "  list                         List all posts"
-    echo "  tags [-n]                    List all tags"
-    echo "                               Use -n to sort by number of posts"
-    echo "  drafts                       List all draft posts"
-    echo "  backup                       Create a backup of all posts, pages, drafts, and config"
-    echo "  restore [backup_file|ID]     Restore from a backup (all content by default)"
-    echo "                               Options: --no-content, --no-config"
-    echo "  backups                      List all available backups"
-    echo "  build [-f] [more...]    Build the site (use 'build --help' for all options)"
-    echo "  server [-h] [options]        Build & run local server (use 'server --help' for options)"
-    echo "                               Options: --port <PORT> (default from config: ${BSSG_SERVER_PORT_DEFAULT:-8000})"
-    echo "                                        --host <HOST> (default from config: ${BSSG_SERVER_HOST_DEFAULT:-localhost})"
-    echo "  init <target_directory>       Initialize a new site in the specified directory"
-    echo "  help                         Show this help message"
+    echo "  post [-html] [draft_file]  Create a new post or continue editing a draft"
+    echo "                             Use -html to edit in HTML instead of Markdown"
+    echo "  page [-html] [draft_file]  Create a new page or continue editing a draft"
+    echo "                             Use -html to edit in HTML instead of Markdown"
+    echo "  edit [-n] <post_file>      Edit an existing post"
+    echo "                             Use -n to give the post a new name if title changes"
+    echo "  delete [-f] <post_file>    Delete a post"
+    echo "                             Use -f to skip confirmation"
+    echo "  list                       List all posts"
+    echo "  tags [-n]                  List all tags"
+    echo "                             Use -n to sort by number of posts"
+    echo "  drafts                     List all draft posts"
+    echo "  backup                     Create a backup of all posts, pages, drafts, and config"
+    echo "  restore [backup_file|ID]   Restore from a backup (all content by default)"
+    echo "                             Options: --no-content, --no-config"
+    echo "  backups                    List all available backups"
+    echo "  build [-f] [more...]       Build the site (use 'build --help' for all options)"
+    echo "  server [-h] [options]      Build & run local server (use 'server --help' for options)"
+    echo "                             Options: --port <PORT> (default from config: ${BSSG_SERVER_PORT_DEFAULT:-8000})"
+    echo "                                      --host <HOST> (default from config: ${BSSG_SERVER_HOST_DEFAULT:-localhost})"
+    echo "  init <target_directory>    Initialize a new site in the specified directory"
+    echo "  help                       Show this help message"
     echo ""
     echo "For more information, refer to the README.md file."
 }
@@ -387,10 +406,10 @@ main() {
             local effective_output_dir="${OUTPUT_DIR}"
 
             if [ "$PERFORM_BUILD" = true ]; then
-                echo "Info: Server command will update SITE_URL to http://${SERVER_CMD_HOST}:${SERVER_CMD_PORT} for the build."
+                if ((VERBOSE)); then echo "Info: Server command will update SITE_URL to http://${SERVER_CMD_HOST}:${SERVER_CMD_PORT} for the build."; fi
                 export SITE_URL="http://${SERVER_CMD_HOST}:${SERVER_CMD_PORT}" # Override SITE_URL for the build
 
-                echo "Info: Initiating build before starting server..."
+                if ((VERBOSE)); then echo "Info: Initiating build before starting server..."; fi
                 if [ -f "${BSSG_SCRIPT_DIR}/scripts/build/main.sh" ]; then
                     # Call the main build script. It will pick up the exported SITE_URL.
                     # We are not passing any server-specific arguments to the build script directly.
@@ -402,17 +421,17 @@ main() {
                         echo -e "${RED}Error: Build failed with exit code $BUILD_EXIT_CODE. Server not started.${NC}" >&2
                         exit $BUILD_EXIT_CODE
                     fi
-                    echo -e "${GREEN}Build complete.${NC}"
+                    if((VERBOSE)); then echo -e "${GREEN}Build complete.${NC}"; fi
                 else
                     echo -e "${RED}Error: Build script (${BSSG_SCRIPT_DIR}/scripts/build/main.sh) not found.${NC}" >&2
                     exit 1
                 fi
             else
-                echo "Info: Skipping build step due to --no-build flag."
+                if ((VERBOSE)); then echo "Info: Skipping build step due to --no-build flag."; fi
             fi
 
-            echo "Info: Starting server on http://${SERVER_CMD_HOST}:${SERVER_CMD_PORT}"
-            echo "Info: Serving files from ${effective_output_dir}"
+            if ((VERBOSE)); then echo "Info: Starting server on http://${SERVER_CMD_HOST}:${SERVER_CMD_PORT}"; fi
+            if ((VERBOSE)); then echo "Info: Serving files from ${effective_output_dir}"; fi
             # The server script (scripts/server.sh) takes PORT as $1 and WWW_ROOT as $2.
             # WWW_ROOT should be the $OUTPUT_DIR from config.
             # scripts/server.sh will perform its own validation for the output directory existence and type.

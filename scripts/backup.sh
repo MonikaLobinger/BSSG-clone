@@ -7,6 +7,8 @@
 # Project Homepage: https://bssg.dragas.net
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE        backup.sh: $0"; fi
+
 # This script RELIES on environment variables set by config_loader.sh
 # It should be called via the main bssg.sh script.
 

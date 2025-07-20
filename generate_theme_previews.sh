@@ -30,15 +30,21 @@ SITE_URL_BASE="http://localhost"
 
 # --- Helper Functions ---
 info() {
-    printf "${BLUE}[INFO]${NC} %s\n" "$@"
+    if((VERBOSE)) && ((VERBOSE > 1)); then
+        printf "${BLUE}[INFO]${NC} %s\n" "$@"
+    fi
 }
 
 success() {
-    printf "${GREEN}[SUCCESS]${NC} %s\n" "$@"
+    if((VERBOSE)) && ((VERBOSE > 1)); then
+        printf "${GREEN}[SUCCESS]${NC} %s\n" "$@"
+    fi
 }
 
 warn() {
-    printf "${YELLOW}[WARNING]${NC} %s\n" "$@"
+    if((VERBOSE)); then
+        printf "${YELLOW}[WARNING]${NC} %s\n" "$@"
+    fi
 }
 
 error() {

@@ -4,6 +4,8 @@
 # Functions for converting markdown/HTML pages.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gener.._pages.sh: $0"; fi
+
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_pages.sh"; exit 1; }
@@ -34,11 +36,11 @@ convert_page() {
     # Skip if output file is newer than input file and no force rebuild
     # Uses file_needs_rebuild from cache.sh
     if ! file_needs_rebuild "$input_file" "$output_html_file"; then
-        echo -e "Skipping unchanged page: ${YELLOW}$(basename "$input_file")${NC}"
+        if((VERBOSE)); then echo -e "Skipping unchanged page: ${YELLOW}$(basename "$input_file")${NC}"; fi
         return 0
     fi
 
-    echo -e "Processing page: ${GREEN}$(basename "$input_file")${NC}"
+    if((VERBOSE)); then echo -e "Processing page: ${GREEN}$(basename "$input_file")${NC}"; fi
 
     local content="" # Content for reading time calculation (if markdown)
     local html_content="" # Final body HTML content
@@ -170,30 +172,30 @@ process_single_page_file() {
 
 # Process all pages found in the PAGES_DIR
 process_all_pages() {
-    echo -e "${YELLOW}Processing static pages...${NC}"
+    if((VERBOSE)); then echo -e "${YELLOW}Processing static pages...${NC}"; fi
 
     # IMPORTANT: Assumes PAGES_DIR is exported/available
     if [ ! -d "${PAGES_DIR:-pages}" ]; then
-        echo -e "${YELLOW}Pages directory ('${PAGES_DIR:-pages}') not found, skipping page processing.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Pages directory ('${PAGES_DIR:-pages}') not found, skipping page processing.${NC}"; fi
         return 0
     fi
 
-    echo -e "Checking ${GREEN}${#page_files[@]}${NC} pages for changes"
+    if((VERBOSE)); then echo -e "Checking ${GREEN}${#page_files[@]}${NC} pages for changes"; fi
 
     # Use mapfile -t to read sorted files into array (newline-separated, trailing newline stripped)
     mapfile -t page_files < <(find "${PAGES_DIR:-pages}" -type f \( -name "*.md" -o -name "*.html" \) -not -path "*/.*" | sort)
 
     local num_pages=${#page_files[@]}
     if [ "$num_pages" -eq 0 ]; then
-        echo -e "${YELLOW}No pages found in '${PAGES_DIR:-pages}'. Skipping page generation.${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}No pages found in '${PAGES_DIR:-pages}'. Skipping page generation.${NC}"; fi
         return 0
     fi
-    echo -e "Found ${GREEN}$num_pages${NC} potential pages."
+    if((VERBOSE)); then echo -e "Found ${GREEN}$num_pages${NC} potential pages."; fi
 
     # Use GNU parallel if available, otherwise fallback
     # IMPORTANT: Assumes HAS_PARALLEL is exported/available
     if [ "${HAS_PARALLEL:-false}" = true ]; then
-        echo -e "${GREEN}Using GNU parallel to generate pages${NC}"
+        if((VERBOSE)); then echo -e "${GREEN}Using GNU parallel to generate pages${NC}"; fi
         # Determine number of cores
         local cores=1
         if command -v nproc > /dev/null 2>&1; then cores=$(nproc); 
@@ -213,14 +215,14 @@ process_all_pages() {
         printf '%s\n' "${page_files[@]}" | parallel --jobs "$cores" --will-cite process_single_page_file {}
     else
         # Fallback to sequential processing
-        echo -e "${YELLOW}Using sequential processing for pages${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Using sequential processing for pages${NC}"; fi
         local file
         for file in "${page_files[@]}"; do
             process_single_page_file "$file"
         done
     fi
 
-    echo -e "${GREEN}Static page processing complete!${NC}"
+    if((VERBOSE)); then echo -e "${GREEN}Static page processing complete!${NC}"; fi
 }
 
 # --- Page Generation Functions --- END --- 

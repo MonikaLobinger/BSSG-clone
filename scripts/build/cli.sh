@@ -4,6 +4,8 @@
 # Functions for parsing arguments and showing help.
 #
 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE: $0"; fi
+
 # Parse command line arguments
 parse_args() {
     # Initialize deploy override flag
