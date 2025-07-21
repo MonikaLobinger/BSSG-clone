@@ -167,6 +167,11 @@ EOF
             content=$(tail -n +$((end_line + 1)) $input_file)
 
             html_content=$(convert_markdown_to_html "$content")
+        # echo
+        # echo "GENERATE INDEX"
+        # echo "=============="
+        # echo "$html_content"
+        # exit
             echo "$html_content" >> $output_file
 
             if((VERBOSE)); then echo -e "${GREEN}Used custom index.md with title '$title' as the sole homepage content.${NC}"; fi

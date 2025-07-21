@@ -18,6 +18,8 @@ CMD_LINE_CONFIG_FILE=""
 declare -a OTHER_ARGS # Array to hold arguments not related to --config
 VERBOSE=1
 export VERBOSE
+VOPT="-e"
+export VOPT
 FFF=0
 export FFF
 while [[ $# -gt 0 ]]; do
@@ -50,7 +52,7 @@ while [[ $# -gt 0 ]]; do
         ;;
     esac
 done
-
+if ((! VERBOSE)); then VOPT="-en"; fi
 # Restore positional parameters from the filtered arguments
 set -- "${OTHER_ARGS[@]}"
 # --- Argument Parsing for --config --- END ---

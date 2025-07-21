@@ -3,6 +3,106 @@
 # BSSG - Build Orchestrator
 # Main script to coordinate the static site build process.
 #
+# 
+# Callstack: (--> source, --- call)
+# ---------- Either
+# ./bssg.sh
+#     --> ./scripts/build/config_loader.sh
+#         --> ./scripts/build/utils.sh
+#         --> ./config.sh
+#     --- ./scripts/build/main.sh
+# ---------- Or
+# ./bssg.sh
+#     --> ./scripts/build/config_loader.sh
+#         --> ./scripts/build/utils.sh
+#         --> ./config.sh
+#     --- ./scripts/{cmd}.sh
+#         --- ./scripts/build/main.sh
+#
+# Main itself sources:
+#           --> ./scripts/build/deps.sh
+#           --> ./scripts/build/cache.sh
+#           --> ./scripts/build/content.sh
+#               --> ./scripts/build/utils.sh
+#           --> ./scripts/build/indexing.sh
+#               --> ./scripts/build/utils.sh
+#               --> ./scripts/build/content.sh
+#                   --> ./scripts/build/utils.sh
+#               --> ./scripts/build/cache.sh
+#               --> ./scripts/build/templates.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/content.sh
+#                       --> ./scripts/build/utils.sh
+#               --> ./scripts/build/generate_posts.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/content.sh
+#                       --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#                   --> ./scripts/build/related_posts.sh
+#                       --> ./scripts/build/utils.sh
+#                       --> ./scripts/build/cache.sh
+#               --> ./scripts/build/generate_pages.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/content.sh
+#                       --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#               --> ./scripts/build/generate_tags.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#                   --> ./scripts/build/generate_feeds.sh
+#                       --> ./scripts/build/utils.sh
+#                       --> ./scripts/build/cache.sh
+#                       --> ./scripts/build/content.sh
+#                           --> ./scripts/build/utils.sh
+#                       ~~~ en.sh
+#                   ~~~ en.sh
+#               --> ./scripts/build/generate_authors.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#                   --> ./scripts/build/generate_feeds.sh
+#                       --> ./scripts/build/utils.sh
+#                       --> ./scripts/build/cache.sh
+#                       --> ./scripts/build/content.sh
+#                           --> ./scripts/build/utils.sh
+#                       ~~~ en.sh
+#                   ~~~ en.sh
+#               --> ./scripts/build/generate_archives.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#                   --> ./scripts/build/utils.sh
+#               --> ./scripts/build/generate_index.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#               --> ./scripts/build/generate_feeds.sh
+#                   --> ./scripts/build/utils.sh
+#                   --> ./scripts/build/cache.sh
+#                   --> ./scripts/build/content.sh
+#                       --> ./scripts/build/utils.sh
+#                   ~~~ en.sh
+#               --> ./scripts/build/generate_secondary_pages.sh
+#                   --> ./scripts/build/utils.sh
+#               --> ./scripts/build/assets.sh
+#                   --> ./scripts/build/utils.sh
+#               --> ./scripts/build/post_process.sh
+#                   --> ./scripts/build/utils.sh
+#               ~~~ en.sh#
+# main.sh exports for generate functions and indexing
+#     BSSG_CONFIG_CHANGED_STATUS FORCE_REBUILD BSSG_MAX_TEMPLATE_LOCALE_TIME
+#     CACHE_DIR FORCE_REBUILD POSTS_DIR PAGES_DIR OUTPUT_DIR SITE_URL SITE_TITLE SITE_DESCRIPTION AUTHOR_NAME
+#     HEADER_TEMPLATE FOOTER_TEMPLATE POST_URL_FORMAT PAGE_URL_FORMAT BASE_URL PRETTY_URLS
+#     CACHE_READING_TIME READING_TIME_WPM MARKDOWN_PROCESSOR MARKDOWN_PL_PATH DATE_FORMAT TIMEZONE SHOW_TIMEZONE
+#     BSSG_MAX_TEMPLATE_LOCALE_TIME
+#     RELATED_POSTS_INVALIDATED_LIST
+#     file_needs_rebuild common_rebuild_check get_file_mtime lock_file unlock_file # from cache.sh
+#     format_date format_date_from_timestamp generate_slug calculate_reading_time fix_url # from utils.sh
+#     extract_metadata parse_metadata generate_excerpt convert_markdown_to_html # from content.sh
+#
+# templates.sh exports HEADER_TEMPLATE and FOOTER_TEMPLATE 
+# templates.sh sets globals POST_TEMPLATE PAGE_TEMPLATE INDEX_TEMPLATE TAG_TEMPLATE ARCHIVE_TEMPLATE
+#
+# Determing directories using BASH_SOURCE[0]
+
+
 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          main.sh: $0"; fi
 
@@ -80,13 +180,15 @@ fi
 # Source Utilities (needs sourced colors) AFTER config/cli
 # Source Utilities - MUST BE SOURCED FIRST to get print_info etc.
 # Needs to happen before any potential print statements.
-# shellcheck source=utils.sh
-source "${SCRIPT_DIR}/utils.sh" || { echo -e "\033[0;31mError: Failed to source utils.sh\033[0m"; exit 1; }
+if ! declare -F print_success > /dev/null; then
+    echo "Error: 'print_success' function not found in '$0'. " >&2
+    echo "       It should have been exported by 'utils.sh'." >&2
+    echo "       'utils.sh' should have been (directly or indirectly) sourced by calling script." >&2
+    exit 1
+fi
 
 # Print the theme being used for this build (final value after potential random selection)
 if((VERBOSE)); then echo -e "${GREEN}Using theme: ${THEME}${NC}"; fi
-
-if((VERBOSE)); then echo "Loaded utilities."; fi
 
 # Check Dependencies
 # shellcheck source=deps.sh
@@ -152,7 +254,6 @@ if [ "${CLEAN_OUTPUT:-false}" = true ]; then
 fi
 
 # Source Content Processor (defines functions like extract_metadata, convert_markdown_to_html)
-# Moved up before indexing as indexing uses some content functions (e.g., generate_slug)
 # shellcheck source=content.sh
 source "${SCRIPT_DIR}/content.sh" || { echo -e "${RED}Error: Failed to source content.sh${NC}"; exit 1; }
 if((VERBOSE)); then echo "Loaded content processing functions."; fi

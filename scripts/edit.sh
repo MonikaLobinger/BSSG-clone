@@ -6,29 +6,35 @@
 # Developed by Stefano Marinelli (stefano@dragas.it)
 # Project Homepage: https://bssg.dragas.net
 #
+# Globals used: 
+# bssg.sh: VERBOSE VOPT
+# utils.sh: determine_editor generate_slug
+# utils.sh:VI_FALLBACK VI_MESSAGE EDITOR
+# config.sh: YELLOW RED GREEN NC
+# config.sh: DRAFTS_DIR SRC_DIR PAGES_DIR REBUILD_AFTER_EDIT
+# 
+# Callstack: (--> source, --- call)
+# ./bssg.sh
+#     --> ./scripts/build/config_loader.sh
+#         --> ./scripts/build/utils.sh
+#         --> ./config.sh
+#     --- ./scripts/edit.sh
+#         --- ./scripts/build/main.sh
+#
+# Calling main.sh with directly with ./scripts/build/main.sh not using BSSG_SCRIPT_DIR, BASH_SOURCE[0] or $0
 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          edit.sh: $0"; fi
 
 set -e
 
-# Flag to track if vi is used as fallback
-VI_FALLBACK=false
-
-# Check if EDITOR is set, otherwise default to nano or vi
-# Use inherited color variables (e.g. $YELLOW, $NC)
-if [ -z "$EDITOR" ]; then
-    if command -v nano &> /dev/null; then
-        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}"; fi # Use inherited vars
-        EDITOR="nano"
-    elif command -v vi &> /dev/null; then
-        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}"; fi # Use inherited vars
-        EDITOR="vi"
-        VI_FALLBACK=true
-    else
-        if ((VERBOSE)); then echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}"; fi # Use inherited vars
-        exit 1
-    fi
+if ! declare -F determine_editor > /dev/null; then
+    echo "Error: 'determine_editor' function not found in '$0'. " >&2
+    echo "       It should have been exported by 'utils.sh'." >&2
+    echo "       'utils.sh' should have been (directly or indirectly) sourced by calling script." >&2
+    exit 1
 fi
+
+determine_editor # sets VI_FALLBACK, VI_MESSAGE and EDITOR
 
 # Check OS type for sed compatibility
 sed_inplace_arg=""
@@ -41,35 +47,6 @@ else
     sed_requires_backup_cleanup=true
 fi
 
-# Generate a URL-friendly slug from a title
-# This implementation matches the one in scripts/build/utils.sh
-generate_slug() {
-    local title="$1"
-
-    # Convert to lowercase
-    local slug=$(echo "$title" | tr '[:upper:]' '[:lower:]')
-
-    # First use iconv to transliterate if available
-    if command -v iconv >/dev/null 2>&1; then
-        slug=$(echo "$slug" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null || echo "$slug")
-    fi
-
-    # Replace all non-alphanumeric characters with hyphens
-    slug=$(echo "$slug" | sed -e 's/[^a-z0-9]/-/g')
-
-    # Replace multiple consecutive hyphens with a single one
-    slug=$(echo "$slug" | sed -e 's/--*/-/g')
-
-    # Remove leading and trailing hyphens
-    slug=$(echo "$slug" | sed -e 's/^-//' -e 's/-$//')
-
-    # If slug is empty, use 'untitled' as fallback
-    if [ -z "$slug" ]; then
-        slug="untitled"
-    fi
-
-    echo "$slug"
-}
 
 # Function to edit a post
 edit_post() {
@@ -142,9 +119,7 @@ edit_post() {
     
     # If vi is the fallback, show the easter egg message and wait for user
     if [ "$VI_FALLBACK" = true ]; then
-        local vi_message="Looks like you're using vi because nano wasn't around. Don't panic!\nTo save and exit: Press Esc, then type :wq and press Enter.\nTo exit without saving: Press Esc, then type :q! and press Enter.\nGood luck!"
-        if ((VERBOSE)); then echo -e "${YELLOW}${vi_message}${NC}"
-        else echo -en "${YELLOW}${vi_message}${NC}"; fi
+        echo $VOPT "${YELLOW}${VI_MESSAGE}${NC}"
         read -p "Press Enter to open the file in vi..." </dev/tty
     fi
     
@@ -235,7 +210,7 @@ edit_post() {
     # Build site if REBUILD_AFTER_EDIT is true
     if [ "$REBUILD_AFTER_EDIT" = true ]; then
         if ((VERBOSE)); then echo "Rebuilding the site (REBUILD_AFTER_EDIT=true)..."; fi
-        if ! ./scripts/build/main.sh; then
+        if ! scripts/build/main.sh; then
             echo -e "${RED}Error: Failed to rebuild the site after editing the post.${NC}"
             # Consider exiting or just warning
             exit 1

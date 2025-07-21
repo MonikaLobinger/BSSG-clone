@@ -69,7 +69,7 @@ delete_post() {
     if((VERBOSE)); then echo -e "${GREEN}Post deleted: $post_file (backup created in 'backup' directory)${NC}"; fi
     
     # Determine if the deleted file was a published post or page for build flags
-    local build_command="./scripts/build/main.sh"
+    local build_command="scripts/build/main.sh"
     local src_dir_path
     local pages_dir_path
     src_dir_path=$(realpath "$SRC_DIR")

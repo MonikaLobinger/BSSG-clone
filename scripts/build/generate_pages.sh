@@ -87,6 +87,17 @@ convert_page() {
         echo -e "${RED}Error: Templates are empty in convert_page. Was templates.sh sourced correctly?${NC}" >&2
         return 1
     fi
+        # echo
+        # echo "GENERATE PAGES"
+        # echo "=============="
+        # echo
+        # echo "$header_content"
+        # echo
+        # echo "$html_content"
+        # echo
+        # echo "$footer_content"
+        # echo
+        # exit
 
     # Replace placeholders in the header
     header_content=${header_content//\{\{site_title\}\}/"$SITE_TITLE"}

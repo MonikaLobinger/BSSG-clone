@@ -21,6 +21,7 @@
 - [Future Plans](#future-plans)
 - [Local Development Server](#local-development-server)
 - [Troubleshooting](#troubleshooting)
+- [Development](#development)
 - [Author and License](#author-and-license)
 - [Documentation](#documentation)
 
@@ -275,7 +276,7 @@ Global Options:
   --silent, -s                 # Show no information output at all (besides questions)
                                # If --verbose and --silent are given, the latter wins
 Commands:
-  post [-html] [draft_file]    # Interactive: Create/edit post/draft, prompt for title, open editor.
+  post [-html] [draft_file]    # Interactive: Create/edit post/draft, prompt for title, open editor $EDITOR.
                                # Rebuilds site afterwards if REBUILD_AFTER_POST=true in config.
                                # Use -html for HTML format.
   post -t <title> [-T <tags>] [-s <slug>] [--html] [-d] {-c <content> | -f <file> | --stdin} [--build]
@@ -293,7 +294,7 @@ Commands:
                                or continue editing a draft (in $DRAFTS_DIR/pages)
                                Use -html to edit in HTML instead of Markdown
                                Use -s to mark page as secondary (for menu)
-  edit [-n] <file>             Edit an existing post/page/draft (updates lastmod)
+  edit [-n] <file>             Edit with $EDITOR an existing post/page/draft (updates lastmod)
                                File path should point to $SRC_DIR, $PAGES_DIR, $DRAFTS_DIR etc.
                                Use -n to rename based on title (posts/drafts only currently)
   delete [-f] <file>           Delete a post/page/draft
@@ -1269,6 +1270,150 @@ If the build process fails, check:
 3. That all required directories exist
 
 For more help, use the issue tracker on the project's GitHub page.
+
+
+## Development
+
+### Scripts
+#### Benchmark
+scripts/benchmark.sh
+    --> ./config.sh
+    --- ./bssg.sh or scripts/bssg.sh
+
+#### Theme Preview
+./generate_theme_previews.sh
+    ./bssg.sh
+    ~~~ ./config.sh
+    ~~~ somewhere/config.sh.local
+    ~~~ scripts/build/config_loader.sh
+        --> ./scripts/build/utils.sh
+        --> ./config.sh
+        --> ./somewhere/cmd_line_config_file
+        --> ./somewhere/config.sh.local
+        --> ./locales/en.sh
+        --> ./locales/de.sh
+        ~~~ en.sh
+
+#### bssg.sh softlink in root directory
+./bssg.sh
+    --> ./scripts/build/config_loader.sh
+        --> ./scripts/build/utils.sh
+        --> ./config.sh
+        --> ./somewhere/cmd_line_config_file
+        --> ./somewhere/config.sh.local
+        --> ./locales/en.sh
+        --> ./locales/de.sh
+        ~~~ en.sh
+    --- ./scripts/post.sh
+        --- ./scripts/build/main.sh
+    --- ./scripts/page.sh
+        --- ./scripts/build/main.sh
+    --- ./scripts/edit.sh
+        --- ./scripts/build/main.sh
+    --- ./scripts/delete.sh
+        --- ./scripts/build/main.sh
+    --- ./scripts/list.sh
+    --- ./scripts/backup.sh
+        --> ./scripts/build/utils.sh
+    --- ./scripts/restore.sh
+        --> ./scripts/build/utils.sh
+        --- ./scripts/build/main.sh
+    --- ./scripts/build/main.sh
+    --- ./scripts/server.sh
+    --- ./scripts/init.sh
+
+##### main.sh only called by bssg.sh
+scripts/build/main.sh
+    --> ./scripts/build/deps.sh
+    --> ./scripts/build/cache.sh
+    --> ./scripts/build/content.sh
+        --> ./scripts/build/utils.sh
+    --> ./scripts/build/indexing.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/content.sh
+            --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+    --> ./scripts/build/templates.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/content.sh
+            --> ./scripts/build/utils.sh
+    --> ./scripts/build/generate_posts.sh
+        --> ./scripts/build/.sh
+        --> ./scripts/build/content.sh
+            --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+        --> ./scripts/build/related_posts.sh
+            --> ./scripts/build/utils.sh
+            --> ./scripts/build/.sh
+    --> ./scripts/build/generate_pages.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/content.sh
+            --> ./scripts/build/utils.sh
+        --> ./scripts/build/.sh
+    --> ./scripts/build/generate_tags.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+        --> ./scripts/build/generate_feeds.sh
+            --> ./scripts/build/utils.sh
+            --> ./scripts/build/cache.sh
+            --> ./scripts/build/content.sh
+                --> ./scripts/build/utils.sh
+            ~~~ en.sh
+        ~~~ en.sh
+    --> ./scripts/build/generate_authors.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+        --> ./scripts/build/generate_feeds.sh
+            --> ./scripts/build/utils.sh
+            --> ./scripts/build/cache.sh
+            --> ./scripts/build/content.sh
+                --> ./scripts/build/utils.sh
+            ~~~ en.sh
+        ~~~ en.sh
+    --> ./scripts/build/generate_archives.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+        --> ./scripts/build/utils.sh
+    --> ./scripts/build/generate_index.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+    --> ./scripts/build/generate_feeds.sh
+        --> ./scripts/build/utils.sh
+        --> ./scripts/build/cache.sh
+        --> ./scripts/build/content.sh
+            --> ./scripts/build/utils.sh
+        ~~~ en.sh
+    --> ./scripts/build/generate_secondary_pages.sh
+        --> ./scripts/build/utils.sh
+    --> ./scripts/build/assets.sh
+        --> ./scripts/build/utils.sh
+    --> ./scripts/build/post_process.sh
+        --> ./scripts/build/utils.sh
+    ~~~ en.sh
+
+#### cli
+scripts/build/cli.sh
+    --> ./config.sh
+    --> ./scripts/build/utils.sh.
+    --> ./$2
+
+### HTML
+
+convert_markdown_to_html erzeugt:
+
+```
+<h1>Mein Titel</h1>
+<p>abstrakt</p>
+<h2>Unterueberschrfit</h2>
+<p>Lore ipsum von mir</p>
+```
+oder 
+```
+<h1>UEBER</h1>
+<p>Abstrakt</p>
+<h2>Unter</h2>
+<p>Text</p>
+```
 
 ## Author and License
 

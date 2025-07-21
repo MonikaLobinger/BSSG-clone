@@ -161,6 +161,11 @@ EOF
             if [ -f "$raw_content_cache_file" ]; then
                 local raw_content=$(cat "$raw_content_cache_file")
                 local converted_html=$(convert_markdown_to_html "$raw_content" "$file")
+        # echo
+        # echo "GENERATE FEEDS"
+        # echo "=============="
+        # echo "$converted_html"
+        # exit
                 local convert_status=$?
                 if [ $convert_status -eq 0 ] && [ -n "$converted_html" ]; then
                     content_part="$converted_html"

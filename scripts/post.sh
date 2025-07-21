@@ -6,59 +6,36 @@
 # Developed by Stefano Marinelli (stefano@dragas.it)
 # Project Homepage: https://bssg.dragas.net
 #
+# Globals used: 
+# bssg.sh: VERBOSE VOPT IS_DRAFT BSSG_SCRIPT_DIR
+# utils.sh: determine_editor generate_slug
+# utils.sh:VI_FALLBACK VI_MESSAGE EDITOR
+# config.sh: YELLOW RED GREEN NC
+# config.sh: DRAFTS_DIR SRC_DIR REBUILD_AFTER_POST
+# 
+# Callstack: (--> source, --- call)
+# ./bssg.sh
+#     --> ./scripts/build/config_loader.sh
+#         --> ./scripts/build/utils.sh
+#         --> ./config.sh
+#     --- ./scripts/post.sh
+#         --- ./scripts/build/main.sh
+#
+# Calling main.sh one time with BSSG_SCRIPT_DIR and the other time using BASH_SOURCE[0]
+
 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          post.sh: $0"; fi
 
 set -e
 
-# Flag to track if vi is used as fallback
-VI_FALLBACK=false
-
-# Check if EDITOR is set, otherwise default to nano or vi
-# Use inherited color variables (e.g. $YELLOW, $NC)
-if [ -z "$EDITOR" ]; then
-    if command -v nano &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}" # Now uses inherited vars
-        EDITOR="nano"
-    elif command -v vi &> /dev/null; then
-        echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}" # Now uses inherited vars
-        EDITOR="vi"
-        VI_FALLBACK=true
-    else
-        echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}" # Now uses inherited vars
-        exit 1
-    fi
+if ! declare -F determine_editor > /dev/null; then
+    echo "Error: 'determine_editor' function not found in '$0'. " >&2
+    echo "       It should have been exported by 'utils.sh'." >&2
+    echo "       'utils.sh' should have been (directly or indirectly) sourced by calling script." >&2
+    exit 1
 fi
 
-# Generate a URL-friendly slug from a title
-# This implementation matches the one in scripts/build/utils.sh
-generate_slug() {
-    local title="$1"
-
-    # Convert to lowercase
-    local slug=$(echo "$title" | tr '[:upper:]' '[:lower:]')
-
-    # First use iconv to transliterate if available
-    if command -v iconv >/dev/null 2>&1; then
-        slug=$(echo "$slug" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null || echo "$slug")
-    fi
-
-    # Replace all non-alphanumeric characters with hyphens
-    slug=$(echo "$slug" | sed -e 's/[^a-z0-9]/-/g')
-
-    # Replace multiple consecutive hyphens with a single one
-    slug=$(echo "$slug" | sed -e 's/--*/-/g')
-
-    # Remove leading and trailing hyphens
-    slug=$(echo "$slug" | sed -e 's/^-//' -e 's/-$//')
-
-    # If slug is empty, use 'untitled' as fallback
-    if [ -z "$slug" ]; then
-        slug="untitled"
-    fi
-
-    echo "$slug"
-}
+determine_editor # sets VI_FALLBACK, VI_MESSAGE and EDITOR
 
 # Function to display usage information
 usage() {
@@ -87,6 +64,62 @@ usage() {
     echo "    - Exactly one of -c, -f, or --stdin must be provided for content."
     echo "    - If using command-line mode, do not provide a draft_file argument."
     exit 1
+}
+
+# Function for writing the markup template to file $1
+fill_post_markup_template() {
+    output_path="$1"
+    title="$2"
+    post_tags="$3"
+    display_date="$4"
+    slug="$5"
+    initial_content="$6"
+
+    cat > "$output_path" << EOF
+---
+title: $title
+date: $display_date
+lastmod: $display_date
+tags:
+slug: $slug
+image:
+image_caption:
+description:
+author_name:
+author_email:
+---
+
+$initial_content
+EOF
+}
+
+# Function for writing the html template to file $1
+fill_post_html_template() {
+    output_path="$1"
+    title="$2"
+    post_tags="$3"
+    display_date="$4"
+    slug="$5"
+    initial_content="$6"
+
+    cat > "$output_path" << EOF
+<!DOCTYPE html>
+<html>
+<head>
+    <title>$title</title>
+    <meta name="tags" content="">
+    <meta name="date" content="$display_date">
+    <meta name="lastmod" content="$display_date">
+    <meta name="slug" content="$slug">
+    <meta name="author_name" content="">
+    <meta name="author_email" content="">
+</head>
+<body>
+    <h1>$title</h1>
+    $initial_content
+</body>
+</html>
+EOF
 }
 
 # Function for interactive post creation
@@ -129,8 +162,7 @@ interactive_post() {
     fi
 
     # Get post title
-    if ((VERBOSE)); then echo -e "${YELLOW}Enter post title:${NC}";
-    else echo -en "${YELLOW}Enter post title:${NC}"; fi
+    echo $VOPT "${YELLOW}Enter post title:${NC}";
     read -r title
 
     if [ -z "$title" ]; then
@@ -166,10 +198,10 @@ interactive_post() {
     # The main script logic handles the -d/--draft flag positioning
     if [ "$IS_DRAFT" = true ]; then
         output_path="$DRAFTS_DIR/$filename"
-        if ((verbose)); then echo "Saving as draft: $output_path"; fi
+        if ((VERBOSE)); then echo "Saving as draft: $output_path"; fi
     else
         output_path="$SRC_DIR/$filename"
-        if ((verbose)); then echo "Saving post: $output_path"; fi
+        if ((VERBOSE)); then echo "Saving post: $output_path"; fi
     fi
 
     # Check if file already exists
@@ -178,63 +210,21 @@ interactive_post() {
         exit 1
     fi
 
-    # Define the vi easter egg message with actual newlines
-    local vi_message=$(cat <<-EOM
-Looks like you're using vi because nano wasn't around. Don't panic!
-To save and exit: Press Esc, then type :wq and press Enter.
-To exit without saving: Press Esc, then type :q! and press Enter.
-Good luck!
-
-EOM
-    )
-
     # Create template based on format
     if [ "$html_mode" = true ]; then
         local initial_content="<p>Your content here...</p>"
         if [ "$VI_FALLBACK" = true ]; then
              # Embed the message directly within pre tags
-            initial_content="<pre>${vi_message}</pre>"
+            initial_content="<pre>${VI_MESSAGE}</pre>"
         fi
-        cat > "$output_path" << EOF
-<!DOCTYPE html>
-<html>
-<head>
-    <title>$title</title>
-    <meta name="tags" content="">
-    <meta name="date" content="$display_date">
-    <meta name="lastmod" content="$display_date">
-    <meta name="slug" content="$slug">
-    <meta name="author_name" content="">
-    <meta name="author_email" content="">
-</head>
-<body>
-    <h1>$title</h1>
-    $initial_content
-</body>
-</html>
-EOF
+        fill_post_html_template "$output_path" "$title" "" "$display_date" "$slug" "$initial_content"
     else
         local initial_content="Your content here..."
         if [ "$VI_FALLBACK" = true ]; then
             # Assign the message directly
-            initial_content="$vi_message"
+            initial_content="$VI_MESSAGE"
         fi
-        cat > "$output_path" << EOF
----
-title: $title
-date: $display_date
-lastmod: $display_date
-tags:
-slug: $slug
-image:
-image_caption:
-description:
-author_name:
-author_email:
----
-
-$initial_content
-EOF
+        fill_post_markup_template "$output_path" "$title" "" "$display_date" "$slug" "$initial_content"
     fi
 
     # Open in editor
@@ -242,17 +232,17 @@ EOF
 
     # Build site if not a draft and REBUILD_AFTER_POST is true
     if [ "$IS_DRAFT" = false ] && [ "$REBUILD_AFTER_POST" = true ]; then
-        echo "Building the site (REBUILD_AFTER_POST=true)..."
+        if ((VERBOSE)); then echo "Building the site (REBUILD_AFTER_POST=true)..."; fi
         if ! "$BSSG_SCRIPT_DIR/scripts/build/main.sh"; then
             echo -e "${RED}Error: Failed to build the site after creating the post.${NC}" >&2
             # Consider if we should exit here or just warn
             exit 1 # Exit on build failure after interactive post
         fi
-        echo -e "${GREEN}Post '$title' created successfully and site rebuilt.${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Post '$title' created successfully and site rebuilt.${NC}"; fi
     elif [ "$IS_DRAFT" = false ]; then
-        echo -e "${GREEN}Post '$title' created successfully. Rebuild skipped (REBUILD_AFTER_POST=false).${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Post '$title' created successfully. Rebuild skipped (REBUILD_AFTER_POST=false).${NC}"; fi
     else
-        echo -e "${GREEN}Draft '$title' saved successfully in interactive mode.${NC}" # Message for draft saving
+        if ((VERBOSE)); then echo -e "${GREEN}Draft '$title' saved successfully in interactive mode.${NC}"; fi # Message for draft saving
     fi
 }
 
@@ -265,7 +255,7 @@ edit_file() {
     else
         $EDITOR "$file" &>/dev/null
     fi
-    if [ $? -ne 0 ]; then
+    if [ "$?" -ne 0 ]; then
        echo -e "${RED}Error: Editor '$EDITOR' failed or exited with non-zero status while editing '$file'.${NC}" >&2
        # Decide if this should be a fatal error. Usually yes.
        exit 1
@@ -284,7 +274,7 @@ edit_file() {
 
 # --- Main Script Logic ---
 
-# Define variables for command-line arguments
+# Define non exported variables for command-line arguments
 POST_TITLE=""
 POST_TAGS=""
 POST_CONTENT=""
@@ -446,54 +436,20 @@ else
         exit 1
     fi
 
-    echo "Creating post: $output_path"
+    if ((VERBOSE)); then echo "Creating post: $output_path"; fi
 
     # Create post file content
     if [ "$HTML_MODE" = true ]; then
-        # Simple HTML structure
-        cat > "$output_path" << EOF
-<!DOCTYPE html>
-<html>
-<head>
-    <title>$POST_TITLE</title>
-    <meta name="tags" content="$POST_TAGS">
-    <meta name="date" content="$display_date">
-    <meta name="lastmod" content="$display_date">
-    <meta name="slug" content="$POST_SLUG">
-    <meta name="author_name" content="">
-    <meta name="author_email" content="">
-</head>
-<body>
-    <h1>$POST_TITLE</h1>
-    $POST_CONTENT
-</body>
-</html>
-EOF
+        fill_post_html_template "$output_path" "$POST_TITLE" "$POST_TAGS" "$display_date" "$POST_SLUG" "$POST_CONTENT"
     else
-        # Markdown with front matter
-        cat > "$output_path" << EOF
----
-title: $POST_TITLE
-date: $display_date
-lastmod: $display_date
-tags: $POST_TAGS
-slug: $POST_SLUG
-image:
-image_caption:
-description:
-author_name:
-author_email:
----
-
-$POST_CONTENT
-EOF
+        fill_post_markup_template "$output_path" "$POST_TITLE" "$POST_TAGS" "$display_date" "$POST_SLUG" "$POST_CONTENT"
     fi
 
-    echo -e "${GREEN}Successfully created post: $output_path${NC}"
+    if ((VERBOSE)); then echo -e "${GREEN}Successfully created post: $output_path${NC}"; fi
 
     # Build site if not a draft and (REBUILD_AFTER_POST is true OR --build flag is set)
     if [ "$IS_DRAFT" = false ] && { [ "$REBUILD_AFTER_POST" = true ] || [ "$FORCE_BUILD" = true ]; }; then
-        echo "Building the site (REBUILD_AFTER_POST=$REBUILD_AFTER_POST, FORCE_BUILD=$FORCE_BUILD)..."
+        if ((VERBOSE)); then echo "Building the site (REBUILD_AFTER_POST=$REBUILD_AFTER_POST, FORCE_BUILD=$FORCE_BUILD)..."; fi
         # Assuming bssg.sh is in the parent directory of scripts/
         BSSG_SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." &> /dev/null && pwd )"
         if ! "$BSSG_SCRIPT_DIR/scripts/build/main.sh"; then
@@ -501,18 +457,13 @@ EOF
             # Exit non-zero on build failure after command-line post
             exit 1
         fi
-        echo -e "${GREEN}Site rebuilt successfully.${NC}"
+        if ((VERBOSE)); then echo -e "${GREEN}Site rebuilt successfully.${NC}"; fi
     elif [ "$IS_DRAFT" = false ] && [ "$REBUILD_AFTER_POST" = false ] && [ "$FORCE_BUILD" = false ]; then
-         echo -e "${YELLOW}Rebuild skipped (REBUILD_AFTER_POST=false and --build not specified).${NC}"
+         if ((VERBOSE)); then echo -e "${YELLOW}Rebuild skipped (REBUILD_AFTER_POST=false and --build not specified).${NC}"; fi
     else
-         echo -e "${GREEN}Draft saved successfully.${NC}"
+         if ((VERBOSE)); then echo -e "${GREEN}Draft saved successfully.${NC}"; fi
     fi
 
 fi
 
 exit 0
-
-# --- Original create_post function (now integrated/refactored) ---
-# create_post() { ... original content moved ... }
-# --- Original main execution (now replaced) ---
-# create_post "$@"

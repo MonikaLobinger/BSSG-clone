@@ -26,6 +26,7 @@ print_error() {
     # Print message in red to stderr
     echo -e "${RED}[ERROR]${NC} $1" >&2
 }
+export -f print_error
 
 print_warning() {
     if((VERBOSE)); then
@@ -33,6 +34,7 @@ print_warning() {
         echo -e "${YELLOW}[WARNING]${NC} $1" >&2
     fi
 }
+export -f print_warning
 
 print_success() {
     if((VERBOSE)) && ((VERBOSE > 1)); then
@@ -40,6 +42,7 @@ print_success() {
         echo -e "${GREEN}[SUCCESS]${NC} $1"
     fi
 }
+export -f print_success
 
 print_info() {
     if((VERBOSE)) && ((VERBOSE > 1)); then
@@ -47,6 +50,7 @@ print_info() {
         echo -e "${BLUE}[INFO]${NC} $1"
     fi
 }
+export -f print_info 
 # --- Printing Functions --- END ---
 
 # Fix relative URLs to use SITE_URL
@@ -169,6 +173,7 @@ format_date_from_timestamp() {
 
     echo "$formatted_date"
 }
+export -f format_date_from_timestamp
 
 # Generate a URL-friendly slug from a title
 generate_slug() {
@@ -198,6 +203,7 @@ generate_slug() {
 
     echo "$slug"
 }
+export -f generate_slug
 
 # File locking function
 lock_file() {
@@ -221,6 +227,7 @@ lock_file() {
     echo -e "${RED}Failed to acquire lock for $file after $max_attempts attempts${NC}"
     return 1
 }
+export -f lock_file
 
 # Release the lock
 unlock_file() {
@@ -230,6 +237,7 @@ unlock_file() {
     # Remove the lock directory
     rmdir "$lock_file" 2>/dev/null || true
 }
+export -f unlock_file
 
 # Get file modification time in a portable way
 get_file_mtime() {
@@ -247,6 +255,7 @@ get_file_mtime() {
         stat -c "%Y" "$file" 2>/dev/null || echo "0"
     fi
 }
+export -f get_file_mtime
 
 # Fallback parallel implementation using background processes
 # Used when GNU parallel is not available
@@ -303,6 +312,7 @@ run_parallel() {
     # Wait for all remaining jobs to finish
     wait
 }
+export -f run_parallel
 
 # Add a reading time calculation function
 calculate_reading_time() {
@@ -322,6 +332,7 @@ calculate_reading_time() {
 
     echo "$reading_time_min"
 }
+export -f calculate_reading_time
 
 # Function to escape special characters for HTML
 # Handles &, <, >, ", '
@@ -334,18 +345,35 @@ html_escape() {
         echo "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g' -e "s/'/&apos;/g"
     fi
 }
-
-# Export the functions
-export -f format_date_from_timestamp
-export -f generate_slug
-export -f lock_file
-export -f unlock_file
-export -f get_file_mtime
-export -f run_parallel
-export -f calculate_reading_time
 export -f html_escape
-# Export the new print functions
-export -f print_error
-export -f print_warning
-export -f print_success
-export -f print_info 
+
+# Function setting globals: VI_FALLBACK, VI_MESSAGE and, if unset, EDITOR
+determine_editor() {
+# Flag to track if vi is used as fallback
+    VI_FALLBACK=false
+
+    # Check if EDITOR is set, otherwise default to nano or vi
+    # Use inherited color variables (e.g. $YELLOW, $NC)
+    if [ -z "$EDITOR" ]; then
+        if command -v nano &> /dev/null; then
+            if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}"; fi # Use inherited vars
+            EDITOR="nano"
+        elif command -v vi &> /dev/null; then
+            if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}"; fi # Use inherited vars
+            EDITOR="vi"
+            VI_FALLBACK=true
+        else
+            if ((VERBOSE)); then echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}"; fi # Use inherited vars
+            exit 1
+        fi
+    fi
+    VI_MESSAGE=$(cat <<-EOM
+Looks like you're using vi because nano wasn't around. Don't panic!
+To save and exit: Press Esc, then type :wq and press Enter.
+To exit without saving: Press Esc, then type :q! and press Enter.
+Good luck!
+
+EOM
+    )
+}
+export -f determine_editor

@@ -6,59 +6,83 @@
 # Developed by Stefano Marinelli (stefano@dragas.it)
 # Project Homepage: https://bssg.dragas.net
 #
+# Globals used: 
+# bssg.sh: VERBOSE VOPT IS_DRAFT
+# utils.sh: determine_editor generate_slug
+# utils.sh:VI_FALLBACK VI_MESSAGE EDITOR
+# config.sh: YELLOW RED GREEN NC
+# config.sh: DRAFTS_DIR PAGES_DIR
+# 
+# Callstack: (--> source, --- call)
+# ./bssg.sh
+#     --> ./scripts/build/config_loader.sh
+#         --> ./scripts/build/utils.sh
+#         --> ./config.sh
+#     --- ./scripts/page.sh
+#         --- ./scripts/build/main.sh
+#
+# Calling main.sh with directly with ./scripts/build/main.sh not using BSSG_SCRIPT_DIR, BASH_SOURCE[0] or $0
 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          page.sh: $0"; fi
 
 set -e
 
-
-# Flag to track if vi is used as fallback
-VI_FALLBACK=false
-
-# Check if EDITOR is set, otherwise default to nano or vi
-# Use inherited color variables (e.g. $YELLOW, $NC)
-if [ -z "$EDITOR" ]; then
-    if command -v nano &> /dev/null; then
-        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set. Using nano as default.${NC}"; fi # Use inherited vars
-        EDITOR="nano"
-    elif command -v vi &> /dev/null; then
-        if ((VERBOSE)); then echo -e "${YELLOW}EDITOR environment variable not set and nano not found. Using vi as default.${NC}"; fi # Use inherited vars
-        EDITOR="vi"
-        VI_FALLBACK=true
-    else
-        if ((VERBOSE)); then echo -e "${RED}Error: EDITOR environment variable not set, and neither nano nor vi could be found.${NC}"; fi # Use inherited vars
-        exit 1
-    fi
+if ! declare -F determine_editor > /dev/null; then
+    echo "Error: 'determine_editor' function not found in '$0'. " >&2
+    echo "       It should have been exported by 'utils.sh'." >&2
+    echo "       'utils.sh' should have been (directly or indirectly) sourced by calling script." >&2
+    exit 1
 fi
 
-# Generate a URL-friendly slug from a title
-# This implementation matches the one in scripts/build/utils.sh
-generate_slug() {
-    local title="$1"
+determine_editor # sets VI_FALLBACK, VI_MESSAGE and EDITOR
 
-    # Convert to lowercase
-    local slug=$(echo "$title" | tr '[:upper:]' '[:lower:]')
+# Function for writing the markup template to file $1
+fill_page_markup_template() {
+    output_path="$1"
+    title="$2"
+    date="$3"
+    slug="$4"
+    secondary_mode="$5"
+    initial_content="$6"
 
-    # First use iconv to transliterate if available
-    if command -v iconv >/dev/null 2>&1; then
-        slug=$(echo "$slug" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null || echo "$slug")
-    fi
+    cat > "$output_path" << EOF
+---
+title: $title
+date: $date
+lastmod: $date
+slug: $slug
+secondary: $([ "$secondary_mode" = true ] && echo "true" || echo "false")
+---
 
-    # Replace all non-alphanumeric characters with hyphens
-    slug=$(echo "$slug" | sed -e 's/[^a-z0-9]/-/g')
+$initial_content
+EOF
+}
 
-    # Replace multiple consecutive hyphens with a single one
-    slug=$(echo "$slug" | sed -e 's/--*/-/g')
+# Function for writing the html template to file $1
+fill_page_html_template() {
+    output_path="$1"
+    title="$2"
+    date="$3"
+    slug="$4"
+    secondary_mode="$5"
+    initial_content="$6"
 
-    # Remove leading and trailing hyphens
-    slug=$(echo "$slug" | sed -e 's/^-//' -e 's/-$//')
-
-    # If slug is empty, use 'untitled' as fallback
-    if [ -z "$slug" ]; then
-        slug="untitled"
-    fi
-
-    echo "$slug"
+    cat > "$output_path" << EOF
+<!DOCTYPE html>
+<html>
+<head>
+    <title>$title</title>
+    <meta name="date" content="$date">
+    <meta name="lastmod" content="$date">
+    <meta name="slug" content="$slug">
+    <meta name="secondary" content="$([ "$secondary_mode" = true ] && echo "true" || echo "false")">
+</head>
+<body>
+    <h1>$title</h1>
+    $initial_content
+</body>
+</html>
+EOF
 }
 
 # Function to create a new page
@@ -111,8 +135,7 @@ create_page() {
     fi
     
     # Get page title
-    if ((VERBOSE)); then echo -e "${YELLOW}Enter page title:${NC}"
-    else echo -en "${YELLOW}Enter page title:${NC}"; fi
+    echo $VOPT "${YELLOW}Enter page title:${NC}"
     read -r title
     
     if [ -z "$title" ]; then
@@ -150,56 +173,21 @@ create_page() {
         exit 1
     fi
     
-    # Define the vi easter egg message with actual newlines
-    local vi_message=$(cat <<-EOM
-Looks like you're using vi because nano wasn't around. Don't panic!
-To save and exit: Press Esc, then type :wq and press Enter.
-To exit without saving: Press Esc, then type :q! and press Enter.
-Good luck!
-
-EOM
-    )
-
     # Create template based on format
     if [ "$html_mode" = true ]; then
         local initial_content="<p>Your content here...</p>"
         if [ "$VI_FALLBACK" = true ]; then
              # Embed the message directly within pre tags
-            initial_content="<pre>${vi_message}</pre>"
+            initial_content="<pre>${VI_MESSAGE}</pre>"
         fi
-        cat > "$output_path" << EOF
-<!DOCTYPE html>
-<html>
-<head>
-    <title>$title</title>
-    <meta name="date" content="$date">
-    <meta name="lastmod" content="$date">
-    <meta name="slug" content="$slug">
-    <meta name="secondary" content="$([ "$secondary_mode" = true ] && echo "true" || echo "false")">
-</head>
-<body>
-    <h1>$title</h1>
-    $initial_content
-</body>
-</html>
-EOF
+        fill_page_html_template "$output_path" "$title" "$date" "$slug" "$secondary_mode" "$initial_content"
     else
         local initial_content="Your content here..."
         if [ "$VI_FALLBACK" = true ]; then
             # Assign the message directly
-            initial_content="$vi_message"
+            initial_content="$VI_MESSAGE"
         fi
-        cat > "$output_path" << EOF
----
-title: $title
-date: $date
-lastmod: $date
-slug: $slug
-secondary: $([ "$secondary_mode" = true ] && echo "true" || echo "false")
----
-
-$initial_content
-EOF
+        fill_page_markup_template "$output_path" "$title" "$date" "$slug" "$secondary_mode" "$initial_content"
     fi
     
     # Open in editor
@@ -208,7 +196,7 @@ EOF
     # Build site if not a draft
     if [ "$draft_mode" = false ]; then
         if ((VERBOSE)); then echo "New page created. Performing full site rebuild (clean + force)..."; fi
-        if ! ./scripts/build/main.sh --clean-output --force-rebuild; then
+        if ! scripts/build/main.sh --clean-output --force-rebuild; then
             echo -e "${RED}Error: Failed to build the site after creating the page.${NC}"
             exit 1
         fi
