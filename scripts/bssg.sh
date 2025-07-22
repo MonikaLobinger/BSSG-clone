@@ -249,7 +249,7 @@ main() {
         build)
             # Call the new build orchestrator script in the build/ directory
             # Parse build-specific arguments first and export them as environment variables
-            echo "Parsing build-specific arguments..."
+            if ((VERBOSE)); then echo "Parsing build-specific arguments..."; fi
             export CMD_DEPLOY_OVERRIDE="unset" # Reset deploy override for this build command
 
             declare -a build_args=("$@") # Capture args passed to build
@@ -347,7 +347,7 @@ main() {
                 esac
             done
 
-            echo "Invoking build process (scripts/build/main.sh)..."
+            if ((VERBOSE)); then echo "Invoking build process (scripts/build/main.sh)..."; fi
             # Execute the main build script. It will inherit the exported variables.
             scripts/build/main.sh
             ;;
