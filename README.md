@@ -222,6 +222,8 @@ BSSG/
 │   │   ├── generate_secondary_pages.sh # Creates pages.html index
 │   │   ├── copy_static.sh         # Copies static files and theme assets
 │   │   └── theme_utils.sh         # Theme-related utilities
+│   ├── html/                      # Scripts to create html output
+│   │   ├── html.sh                # Sole html script
 │   ├── post.sh                    # Handles post creation
 │   ├── page.sh                    # Handles page creation
 │   ├── edit.sh                    # Handles post/page editing (updates lastmod)

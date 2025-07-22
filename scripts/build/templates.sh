@@ -11,7 +11,7 @@ if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE     templates.sh: $0"
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from templates.sh"; exit 1; }
 # shellcheck source=content.sh disable=SC1091
 source "$(dirname "$0")/content.sh" || { echo >&2 "Error: Failed to source content.sh from templates.sh"; exit 1; }
-
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from templates.sh"; exit 1; }
 # --- Global Template Variables and Cache --- START ---
 HEADER_TEMPLATE=""
 FOOTER_TEMPLATE=""
@@ -123,8 +123,9 @@ preload_templates() {
     # Generate dynamic menu items from pages
     # IMPORTANT: Requires PAGES_DIR, SITE_URL, PAGE_URL_FORMAT, MSG_* vars to be exported/available
     # Assumes parse_metadata function is available (sourced via utils.sh or content.sh)
-    local menu_items="<a href=\"${SITE_URL}/\">${MSG_HOME:-"Home"}</a>"
-    local footer_items="<a href=\"${SITE_URL}/\">${MSG_HOME:-"Home"}</a> &middot;"
+    local depth=4
+    local menu_items="$(html_create_placeholder_menu_item 0 $depth "${SITE_URL}/" "${MSG_HOME:-"Home"}")"
+    local footer_items="$(html_create_placeholder_footer_item 0 $depth "${SITE_URL}/" "${MSG_HOME:-"Home"}")"
 
     # Arrays to store primary and secondary pages
     # Ensure we reset the global arrays before populating
@@ -196,21 +197,21 @@ preload_templates() {
             continue
         fi
 
-        menu_items+=" <a href=\"$url\">$title</a>"
-        footer_items+=" <a href=\"$url\">$title</a> &middot;"
+        menu_items+="$(html_create_placeholder_menu_item 1 $depth "$url" "$title")"
+        footer_items+="$(html_create_placeholder_footer_item 1 $depth "$url" "$title")"
     done
 
     # Add Pages menu item if there are secondary pages
     if [ ${#SECONDARY_PAGES[@]} -gt 0 ]; then
-        menu_items+=" <a href=\"${SITE_URL}/pages.html\">${MSG_PAGES:-"Pages"}</a>"
-        footer_items+=" <a href=\"${SITE_URL}/pages.html\">${MSG_PAGES:-"Pages"}</a> &middot;"
+        menu_items+="$(html_create_placeholder_menu_item 1 $depth "${SITE_URL}/pages.html" "${MSG_PAGES:-"Pages"}")"
+        footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/pages.html" "${MSG_PAGES:-"Pages"}")"
     fi
 
     # Add standard menu items
     local tags_flag_file="${CACHE_DIR:-.bssg_cache}/has_tags.flag"
     # Add tags link only if the flag file exists (meaning tags were found in the last indexing run)
     if [ -f "$tags_flag_file" ]; then
-        menu_items+=" <a href=\"${SITE_URL}/tags/\">${MSG_TAGS:-"Tags"}</a>"
+        menu_items+="$(html_create_placeholder_menu_item 1 $depth "${SITE_URL}/tags/" "${MSG_TAGS:-"Tags"}")"
     fi
 
     # Add Authors link if enabled and multiple authors exist
@@ -222,21 +223,21 @@ preload_templates() {
             local unique_author_count=$(awk -F'|' '{print $1}' "$authors_index_file" | sort -u | wc -l)
             local threshold="${SHOW_AUTHORS_MENU_THRESHOLD:-2}"
             if [ "$unique_author_count" -ge "$threshold" ]; then
-                menu_items+=" <a href=\"${SITE_URL}/authors/\">${MSG_AUTHORS:-"Authors"}</a>"
+                menu_items+="$(html_create_placeholder_menu_item 1 $depth "${SITE_URL}/authors/" "${MSG_AUTHORS:-"Authors"}")"
             fi
         fi
     fi
 
     # Only add Archives link if enabled
     if [ "${ENABLE_ARCHIVES:-true}" = true ]; then
-      menu_items+=" <a href=\"${SITE_URL}/archives/\">${MSG_ARCHIVES:-"Archives"}</a>"
-      footer_items+=" <a href=\"${SITE_URL}/archives/\">${MSG_ARCHIVES:-"Archives"}</a> &middot;"
+        menu_items+="$(html_create_placeholder_menu_item 1 $depth "${SITE_URL}/archives/" "${MSG_ARCHIVES:-"Archives"}")"
+        footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/archives/" "${MSG_ARCHIVES:-"Archives"}")"
     fi
-    menu_items+=" <a href=\"${SITE_URL}/${RSS_FILENAME:-rss.xml}\">${MSG_RSS:-"RSS"}</a>"
+    menu_items+="$(html_create_placeholder_menu_item 1 $depth "${SITE_URL}/${RSS_FILENAME:-rss.xml}" "${MSG_RSS:-"RSS"}")"
 
     # Add tags link to footer only if the flag file exists
     if [ -f "$tags_flag_file" ]; then
-        footer_items+=" <a href=\"${SITE_URL}/tags/\">${MSG_TAGS:-"Tags"}</a> &middot;"
+        footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/tags/" "${MSG_TAGS:-"Tags"}")"
     fi
 
     # Add Authors link to footer if enabled and multiple authors exist
@@ -245,13 +246,12 @@ preload_templates() {
             local unique_author_count_footer=$(awk -F'|' '{print $1}' "$authors_index_file" | sort -u | wc -l)
             local threshold_footer="${SHOW_AUTHORS_MENU_THRESHOLD:-2}"
             if [ "$unique_author_count_footer" -ge "$threshold_footer" ]; then
-                footer_items+=" <a href=\"${SITE_URL}/authors/\">${MSG_AUTHORS:-"Authors"}</a> &middot;"
+                footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/authors/" "${MSG_AUTHORS:-"Authors"}")"
             fi
         fi
     fi
 
-    footer_items+=" <a href=\"${SITE_URL}/${RSS_FILENAME:-rss.xml}\">${MSG_SUBSCRIBE_RSS:-"Subscribe via RSS"}</a>"
-
+    footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/${RSS_FILENAME:-rss.xml}" "${MSG_SUBSCRIBE_RSS:-"Subscribe via RSS"}")"
     # Replace menu placeholders in templates
     HEADER_TEMPLATE=${HEADER_TEMPLATE//\{\{menu_items\}\}/"$menu_items"}
     FOOTER_TEMPLATE=${FOOTER_TEMPLATE//\{\{menu_items\}\}/"$footer_items"}
@@ -290,7 +290,7 @@ preload_templates() {
             custom_css_path="/$custom_css_path"
         fi
         # Construct the link tag
-        custom_css_tag="<link rel=\"stylesheet\" href=\"{{site_url}}${custom_css_path}\">"
+        custom_css_tag="$(html_create_placeholder_css_link 0 1 "{{site_url}}${custom_css_path}")"
         # Replace {{site_url}} within the tag itself
         custom_css_tag=$(echo "$custom_css_tag" | sed "s|{{site_url}}|${SITE_URL}|g")
         print_info "Adding custom CSS link: $CUSTOM_CSS"
@@ -299,6 +299,11 @@ preload_templates() {
     fi
     # Replace the placeholder in the header template
     HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | sed "s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|")
+    # HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | \
+    # sed "/custom_css_link/ {
+    #     s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|
+    #     /^$/d 
+    # }")
     # --- Handle Custom CSS --- END ---
 
     # Write primary and secondary page lists to cache files only if changed

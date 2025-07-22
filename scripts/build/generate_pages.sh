@@ -13,6 +13,7 @@ source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.s
 source "$(dirname "$0")/content.sh" || { echo >&2 "Error: Failed to source content.sh from generate_pages.sh"; exit 1; }
 # shellcheck source=cache.sh disable=SC1091
 source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.sh from generate_pages.sh"; exit 1; } # For file_needs_rebuild checks etc.
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_pages.sh"; exit 1; }
 
 # --- Moved Function Definitions --- START ---
 
@@ -87,17 +88,6 @@ convert_page() {
         echo -e "${RED}Error: Templates are empty in convert_page. Was templates.sh sourced correctly?${NC}" >&2
         return 1
     fi
-        # echo
-        # echo "GENERATE PAGES"
-        # echo "=============="
-        # echo
-        # echo "$header_content"
-        # echo
-        # echo "$html_content"
-        # echo
-        # echo "$footer_content"
-        # echo
-        # exit
 
     # Replace placeholders in the header
     header_content=${header_content//\{\{site_title\}\}/"$SITE_TITLE"}
@@ -114,11 +104,8 @@ convert_page() {
 
     # Remove schema if it exists, or set default schema for WebPage
     local page_full_url="${SITE_URL}${page_rel_url}" # Construct full URL
-    local schema_json_ld=$(printf '<script type="application/ld+json">\n{\n  "@context": "https://schema.org",\n  "@type": "WebPage",\n  "name": "%s",\n  "url": "%s",\n  "isPartOf": {\n    "@type": "WebSite",\n    "name": "%s",\n    "url": "%s"\n  }\n}\n</script>' \
-        "$(echo "$title" | sed 's/"/\\"/g')" \
-        "$page_full_url" \
-        "$SITE_TITLE" \
-        "$SITE_URL")
+    local schema_json_ld=$(html_create_placeholder_block_page_schema_json_ld 0 1 \
+        "$title" "$page_full_url" "$SITE_TITLE" "$SITE_URL")
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
     # Handle image placeholders (remove for pages as they don't have featured images)
@@ -126,18 +113,17 @@ convert_page() {
     header_content=${header_content//\{\{twitter_image\}\}/}
 
     # Assemble the final HTML
-    local final_html="${header_content}"
+    local final_html="$(html_insert_block 0 "${header_content}")"
     
     # Add page title and content (no post-meta for pages usually)
-    final_html+=$(printf '<article class="page">\n  <h1>%s</h1>\n  <div class="page-content">\n%s\n  </div>\n</article>\n' "$title" "$html_content")
-
+    final_html+="$(html_create_final_page "$title" "$html_content")"
     # Replace placeholders in footer content before appending
     local current_year=$(date +'%Y')
     footer_content=${footer_content//\{\{current_year\}\}/$current_year}
     footer_content=${footer_content//\{\{author_name\}\}/${AUTHOR_NAME:-Anonymous}}
 
     # Append footer
-    final_html+="${footer_content}"
+    final_html+="$(html_insert_block 1 "${footer_content}")"
 
     # Create output directory if it doesn't exist
     mkdir -p "$output_base_path"

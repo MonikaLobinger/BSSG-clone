@@ -15,6 +15,7 @@ source "$(dirname "$0")/content.sh" || { echo >&2 "Error: Failed to source conte
 source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.sh from generate_posts.sh"; exit 1; } # For file_needs_rebuild checks etc.
 # shellcheck source=related_posts.sh disable=SC1091
 source "$(dirname "$0")/related_posts.sh" || { echo >&2 "Error: Failed to source related_posts.sh from generate_posts.sh"; exit 1; } # For related posts functionality
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_posts.sh"; exit 1; }
 
 # --- Post Generation Functions --- START ---
 
@@ -117,17 +118,18 @@ convert_markdown() {
     # Create HTML tags for tags
     local tags_html=""
     if [ -n "$tags" ]; then
-        tags_html="<div class=\"tags\">"
+        tags_html=$(html_create_block_tags "START")
         IFS=',' read -ra TAG_ARRAY <<< "$tags"
         for tag in "${TAG_ARRAY[@]}"; do
             tag=$(echo "$tag" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
             [[ -z "$tag" ]] && continue
             local tag_slug=$(echo "$tag" | tr '[:upper:]' '[:lower:]' | sed -e 's/ /-/g' -e 's/[^a-z0-9-]//g')
             if [[ -n "$tag_slug" ]]; then # Ensure tag slug is not empty
-                tags_html+=$(printf ' <a href="%s/tags/%s/" class="tag">%s</a>' "${SITE_URL:-}" "$tag_slug" "$tag")
+                tags_html+=$(html_create_block_tags "ENTRY" "${SITE_URL:-}" "$tag_slug" "$tag" )
             fi
         done
-        tags_html+="</div>"
+        tags_html+=$(html_create_block_tags "END")
+
     fi
 
     # Use pre-loaded templates
@@ -261,28 +263,10 @@ convert_markdown() {
         local post_author_name="${author_name:-${AUTHOR_NAME:-Anonymous}}"
         local post_author_email="${author_email:-${AUTHOR_EMAIL:-anonymous@example.com}}"
         
-        # Build author JSON - only include email if it's provided
-        local author_json
-        if [ -n "$author_email" ]; then
-            author_json=$(printf '{\n    "@type": "Person",\n    "name": "%s",\n    "email": "%s"\n  }' "$post_author_name" "$post_author_email")
-        else
-            author_json=$(printf '{\n    "@type": "Person",\n    "name": "%s"\n  }' "$post_author_name")
-        fi
-        
-        schema_json_ld=$(printf '<script type="application/ld+json">\n{\n  "@context": "https://schema.org",\n  "@type": "Article",\n  "headline": "%s",\n  "datePublished": "%s",\n  "dateModified": "%s",\n  "author": %s,\n  "publisher": {\n    "@type": "Organization",\n    "name": "%s",\n    "logo": {\n      "@type": "ImageObject",\n      "url": "%s/logo.png"\n    }\n  },\n  "description": "%s",\n  "mainEntityOfPage": {\n    "@type": "WebPage",\n    "@id": "%s%s"\n  }%s\n}\n</script>' \
-          "$(echo "$title" | sed 's/"/\"/g')" \
-          "$iso_date" \
-          "$iso_lastmod_date" \
-          "$author_json" \
-          "$SITE_TITLE" \
-          "$SITE_URL" \
-          "$(echo "$meta_desc" | sed 's/"/\"/g')" \
-          "$SITE_URL" "$page_url" \
-          "${image_url:+,
-  \"image\": {
-    \"@type\": \"ImageObject\",
-    \"url\": \"$image_url\"
-  }}")
+        schema_json_ld=$(html_create_placeholder_block_post_schema_json_ld 0 1 \
+            "$title" "$iso_date" "$iso_lastmod_date" \
+            "$post_author_name" "$author_email" \
+            "$SITE_TITLE" "$SITE_URL" "$meta_desc" "$page_url" "$image_url" )
     fi
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
@@ -310,24 +294,14 @@ convert_markdown() {
     local post_meta_reading_time
     post_meta_reading_time=$(printf "${MSG_READING_TIME_TEMPLATE:-%d min read}" "$reading_time")
     local display_author_name="${author_name:-${AUTHOR_NAME:-Anonymous}}"
-    local post_meta="<div class=\"page-meta\">"
-    post_meta+="<p class=\"meta\">"
-    post_meta+="${MSG_PUBLISHED_ON:-Published on}: <time datetime=\"$date\">$formatted_date</time> ${MSG_BY:-by} <strong>$display_author_name</strong>"
-    post_meta+="</p>"
-    if [ "$formatted_date" != "$formatted_lastmod" ]; then
-        post_meta+="<p class=\"meta reading-time\">"
-        post_meta+="${MSG_UPDATED_ON:-Updated on}: <time datetime=\"$lastmod\">$formatted_lastmod</time> &bull; $post_meta_reading_time"
-        post_meta+="</p>"
-    else
-        post_meta+="<p class=\"meta reading-time\">$post_meta_reading_time</p>"
-    fi
-    post_meta+="</div>"
+    local post_meta=$(html_create_block_meta_post "" "${MSG_PUBLISHED_ON:-Published on}" "$date" "$formatted_date" \
+        "${MSG_BY:-by}" "$display_author_name" "$post_meta_reading_time" "${MSG_UPDATED_ON:-Updated on}" "$lastmod" "$formatted_lastmod" )
     
     # Construct featured image HTML
     local image_html=""
     if [ -n "$image" ]; then
         local alt_text="${image_caption:-$title}"
-        image_html="<div class=\"featured-image\"><img src=\"$(fix_url "$image")\" alt=\"$alt_text\"><div class=\"image-caption\">${image_caption:-$title}</div></div>"
+        image_html=$(html_create_block_image "" "$(fix_url "$image")" "$alt_text" "${image_caption:-$title}" )
     fi
     
     # Generate related posts if enabled and tags exist
@@ -338,27 +312,18 @@ convert_markdown() {
     else
         if((VERBOSE)); then echo -e "${BLUE}DEBUG: Skipping related posts for $slug - ENABLE_RELATED_POSTS=${ENABLE_RELATED_POSTS:-true}, tags=$tags${NC}"; fi
     fi
+    related_posts_html=$(generate_related_posts "$slug" "$tags" "$date" "${RELATED_POSTS_COUNT:-3}")
     
     # Construct article body
-    local final_html="${header_content}"
-    final_html+='<article class="post">'$'\n'
-    final_html+="  <h1>$title</h1>"$'\n'
-    final_html+="$post_meta"$'\n'
-    final_html+="$image_html"$'\n'
-    final_html+="$html_content"$'\n'
-    final_html+="$tags_html"$'\n'
-    if [ -n "$related_posts_html" ]; then
-        final_html+="$related_posts_html"$'\n'
-    fi
-    final_html+='</article>'$'\n'
+    local final_html="$(html_insert_block 0 "${header_content}")"
+    final_html+="$(html_create_final_post "$title" "$html_content" "$post_meta" "$image_html" "$tags_html" "$related_posts_html")"
 
     # Replace placeholders in footer content
     local current_year=$(date +'%Y')
     local post_author_name="${author_name:-${AUTHOR_NAME:-Anonymous}}"
     footer_content=${footer_content//\{\{current_year\}\}/$current_year}
     footer_content=${footer_content//\{\{author_name\}\}/$post_author_name}
-
-    final_html+="${footer_content}"
+    final_html+="$(html_insert_block 1 "${footer_content}")"
 
     # Create output directory
     mkdir -p "$output_base_path"

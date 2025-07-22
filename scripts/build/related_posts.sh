@@ -11,6 +11,7 @@ if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE related_posts.sh: $0"
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from related_posts.sh"; exit 1; }
 # shellcheck source=cache.sh disable=SC1091
 source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.sh from related_posts.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from related_posts.sh"; exit 1; }
 
 # --- Related Posts Functions --- START ---
 
@@ -132,10 +133,7 @@ compute_related_posts() {
         return 0  # No related posts found
     fi
     
-    local html_output=""
-    html_output+='<section class="related-posts">'$'\n'
-    html_output+='<h3>'"${MSG_RELATED_POSTS:-Related Posts}"'</h3>'$'\n'
-    html_output+='<div class="related-posts-list">'$'\n'
+    local html_output=$(html_create_block_related_posts "START" "${MSG_RELATED_POSTS:-Related Posts}")
     
     while IFS='|' read -r score date title slug description; do
         if [[ -n "$slug" && -n "$title" ]]; then
@@ -162,17 +160,12 @@ compute_related_posts() {
                 short_desc="${short_desc:0:117}..."
             fi
             
-            html_output+='<article class="related-post">'$'\n'
-            html_output+='<h4><a href="'"${SITE_URL:-}${post_url}"'">'"$title"'</a></h4>'$'\n'
-            if [[ -n "$short_desc" ]]; then
-                html_output+='<p>'"$short_desc"'</p>'$'\n'
-            fi
-            html_output+='</article>'$'\n'
+            html_output+=$(html_create_block_related_posts "ENTRY" \
+                "${SITE_URL:-}" "$post_url" "$title" "$short_desc" )
         fi
     done <<< "$sorted_results"
-    
-    html_output+='</div>'$'\n'
-    html_output+='</section>'$'\n'
+
+    html_output+=$(html_create_block_related_posts "END")
     
     echo "$html_output"
 }
