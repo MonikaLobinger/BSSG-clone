@@ -1,5 +1,6 @@
+if (( ! html_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          html.sh: $0"; fi
-
+html_sourced=1
 INDENT=4
 blanks() {
     depth=$1
@@ -325,3 +326,4 @@ html_create_placeholder_block_post_schema_json_ld() {
 }
 export -f html_create_placeholder_block_post_schema_json_ld
 
+fi # html_sourced

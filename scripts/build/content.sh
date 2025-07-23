@@ -4,7 +4,9 @@
 # Functions for parsing metadata, generating excerpts, and converting markdown.
 #
 
+if (( ! content_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE       content.sh: $0"; fi
+content_sourced=1
 
 # Source Utilities if needed by functions below
 # shellcheck source=utils.sh disable=SC1091
@@ -369,3 +371,4 @@ convert_markdown_to_html() {
 }
 
 # --- Content Functions --- END --- 
+fi # content_sourced

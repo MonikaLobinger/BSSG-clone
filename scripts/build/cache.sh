@@ -4,7 +4,9 @@
 # Functions for handling build cache and rebuild checks.
 #
 
+if (( ! cache_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE         cache.sh: $0"; fi
+cache_sourced=1
 
 # Define cache paths (should match exported config, but useful here too)
 # CACHE_DIR=".bssg_cache" # Redundant: CACHE_DIR is now set and exported by config_loader.sh
@@ -370,3 +372,4 @@ indexes_need_rebuild() {
 }
 
 # --- Cache Functions --- END --- 
+fi # cache_sourced

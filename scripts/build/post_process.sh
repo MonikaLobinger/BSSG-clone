@@ -4,7 +4,9 @@
 # Handles final URL fixing and permission adjustments.
 #
 
-if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE  post_process.sh: $0"; fi
+if (( ! post_process_sourced )); then 
+if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE post_process.sh: $0"; fi
+post_process_sourced=1
 
 # Source common utilities
 # shellcheck source=utils.sh disable=SC1091
@@ -106,3 +108,4 @@ export -f fix_output_permissions
 #     echo "Permission fixing failed!" >&2
 #     # exit 1 # Or handle error
 # fi 
+fi # post_process_sourced

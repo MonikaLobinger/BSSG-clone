@@ -3,8 +3,9 @@
 # BSSG - Build Utilities
 # Common functions and variables used across build scripts.
 #
-
+if (( ! utils_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE         utils.sh: $0"; fi
+utils_sourced=1
 
 # Colors for output messages
 if [[ -t 1 ]] && [[ -z $NO_COLOR ]]; then
@@ -377,3 +378,4 @@ EOM
     )
 }
 export -f determine_editor
+fi # utils_sourced

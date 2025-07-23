@@ -3,8 +3,9 @@
 # BSSG - Related Posts Module
 # Functions for generating related posts based on shared tags
 #
-
+if (( ! related_posts_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE related_posts.sh: $0"; fi
+related_posts_sourced=1
 
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
@@ -244,3 +245,4 @@ invalidate_related_posts_cache_for_tags() {
 
 # Export functions for use by other scripts
 export -f generate_related_posts compute_related_posts clean_related_posts_cache invalidate_related_posts_cache_for_tags 
+fi # related_posts_sourced

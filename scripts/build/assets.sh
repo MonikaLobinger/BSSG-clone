@@ -4,7 +4,9 @@
 # Handles copying static assets and processing CSS.
 #
 
+if (( ! assets_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE        assets.sh: $0"; fi
+assets_sourced=1
 
 # Source dependencies (optional, but good practice if utils are needed)
 # shellcheck source=utils.sh disable=SC1091
@@ -65,3 +67,4 @@ create_css() {
 # Export functions
 export -f copy_static_files
 export -f create_css 
+fi # assets_sourced

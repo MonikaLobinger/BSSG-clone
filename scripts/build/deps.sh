@@ -4,7 +4,9 @@
 # Checks for required tools and sets up environment variables.
 #
 
+if (( ! deps_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE          deps.sh: $0"; fi
+deps_sourced=1
 
 # Portable md5sum wrapper
 portable_md5sum() {
@@ -149,3 +151,4 @@ export -f portable_md5sum
 # Define and export the MD5 command variable to use the portable function
 MD5_CMD="portable_md5sum"
 export MD5_CMD 
+fi # deps_sourced

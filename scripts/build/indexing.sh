@@ -4,7 +4,9 @@
 # Functions for building intermediate file, tag, and archive indexes.
 #
 
+if (( ! indexing_sourced )); then 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE      indexing.sh: $0"; fi
+indexing_sourced=1
 
 # Source Utilities and Content functions needed by indexing functions
 # shellcheck source=utils.sh disable=SC1091
@@ -676,3 +678,4 @@ identify_affected_archive_months() {
 }
 
 # --- Indexing Functions --- END --- 
+fi # indexing_sourced
