@@ -162,7 +162,7 @@ compute_related_posts() {
             fi
             
             html_output+=$(html_create_block_related_posts "ENTRY" \
-                "${SITE_URL:-}" "$post_url" "$title" "$short_desc" )
+                "${SITE_URL:-}$post_url" "$title" "$short_desc" )
         fi
     done <<< "$sorted_results"
 

@@ -80,7 +80,7 @@ fill_post_markup_template() {
 title: $title
 date: $display_date
 lastmod: $display_date
-tags:
+tags: 
 slug: $slug
 image:
 image_caption:
@@ -377,7 +377,7 @@ if [ "$INTERACTIVE_MODE" = true ]; then
     interactive_post "${interactive_args[@]}"
 else
     # --- Non-Interactive (Command-Line) Mode ---
-    echo "Running in command-line mode..."
+    if ((VERBOSE)); then echo "Running in command-line mode..."; fi
 
     # Validate arguments
     if [ -z "$POST_TITLE" ]; then

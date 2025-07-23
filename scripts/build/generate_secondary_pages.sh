@@ -9,6 +9,7 @@ if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE g.._s.._pages.sh: $0"
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_secondary_pages.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_secondary_pages.sh"; exit 1; }
 # Note: Needs access to SECONDARY_PAGES array exported by templates.sh
 
 # Generate pages index
@@ -87,32 +88,10 @@ generate_pages_index() {
     header_content=${header_content//\{\{site_url\}\}/"$SITE_URL"}
 
     # Generate CollectionPage schema
-    local schema_json_ld=""
-    local tmp_schema=$(mktemp)
-
-    # Create CollectionPage schema
-    cat > "$tmp_schema" << EOF
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "${MSG_ALL_PAGES:-"All Pages"}",
-  "description": "$SITE_DESCRIPTION",
-  "url": "$(fix_url "/pages.html")",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "$SITE_TITLE",
-    "url": "$SITE_URL"
-  }
-}
-</script>
-EOF
-
-    # Read the schema from the temporary file
-    schema_json_ld=$(cat "$tmp_schema")
-
-    # Remove the temporary file
-    rm "$tmp_schema"
+    local name="${MSG_ALL_PAGES:-"All Pages"}"
+    local url="$(fix_url "/pages.html")"
+    local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+        "CollectionPage" "$name" "$SITE_DESCRIPTION" "$url" "$SITE_TITLE" "$SITE_URL" )
 
     # Add schema markup to header
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
@@ -125,28 +104,19 @@ EOF
     footer_content=${footer_content//\{\{current_year\}\}/$(date +%Y)}
     footer_content=${footer_content//\{\{author_name\}\}/"$AUTHOR_NAME"}
 
+    html_insert_block 0 "${header_content}" > "$pages_index"
     # Create the pages index
-    cat > "$pages_index" << EOF
-$header_content
-<h1>${MSG_ALL_PAGES:-"All Pages"}</h1>
-<div class="posts-list">
-EOF
+    html_create_pages_index "START" "${MSG_ALL_PAGES:-"All Pages"}" >> "$pages_index"
 
     # Add all secondary pages to the index (using the reconstructed array)
     for page in "${temp_secondary_pages[@]}"; do
         IFS='|' read -r title url _ <<< "$page" # Ignore date for menu
-        cat >> "$pages_index" << EOF
-    <article>
-        <h3><a href="$url">$title</a></h3>
-    </article>
-EOF
+        html_create_pages_index "ENTRY" "$url" "$title" >> "$pages_index"
     done
 
     # Close the pages index
-    cat >> "$pages_index" << EOF
-</div>
-$footer_content
-EOF
+    html_create_pages_index "END" >> "$pages_index"
+    html_insert_block 1 "${footer_content}" >> "$pages_index"
 
     if((VERBOSE)); then echo -e "${GREEN}Pages index generated!${NC}"; fi
 }

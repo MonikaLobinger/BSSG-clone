@@ -180,15 +180,13 @@ fi
 # Source Utilities (needs sourced colors) AFTER config/cli
 # Source Utilities - MUST BE SOURCED FIRST to get print_info etc.
 # Needs to happen before any potential print statements.
-if ! declare -F print_success > /dev/null; then
-    echo "Error: 'print_success' function not found in '$0'. " >&2
-    echo "       It should have been exported by 'utils.sh'." >&2
-    echo "       'utils.sh' should have been (directly or indirectly) sourced by calling script." >&2
-    exit 1
-fi
+# shellcheck source=utils.sh
+source "${SCRIPT_DIR}/utils.sh" || { echo -e "\033[0;31mError: Failed to source utils.sh\033[0m"; exit 1; }
 
 # Print the theme being used for this build (final value after potential random selection)
 if((VERBOSE)); then echo -e "${GREEN}Using theme: ${THEME}${NC}"; fi
+
+if((VERBOSE)); then echo "Loaded utilities."; fi
 
 # Check Dependencies
 # shellcheck source=deps.sh
@@ -214,7 +212,7 @@ export BSSG_CONFIG_CHANGED_STATUS
 # --- Add check for CLEAN_OUTPUT influencing FORCE_REBUILD --- START ---
 if [ "${CLEAN_OUTPUT:-false}" = true ]; then
     if [ "${FORCE_REBUILD:-false}" != true ]; then
-        if((VERBOSE)); then echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"; fi
+        echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"
         FORCE_REBUILD=true
         export FORCE_REBUILD # Ensure the variable is exported if changed here
     fi
@@ -254,6 +252,7 @@ if [ "${CLEAN_OUTPUT:-false}" = true ]; then
 fi
 
 # Source Content Processor (defines functions like extract_metadata, convert_markdown_to_html)
+# Moved up before indexing as indexing uses some content functions (e.g., generate_slug)
 # shellcheck source=content.sh
 source "${SCRIPT_DIR}/content.sh" || { echo -e "${RED}Error: Failed to source content.sh${NC}"; exit 1; }
 if((VERBOSE)); then echo "Loaded content processing functions."; fi

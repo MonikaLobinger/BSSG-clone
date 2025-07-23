@@ -11,6 +11,7 @@ if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE ge.._archives.sh: $0"
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_archives.sh"; exit 1; }
 # shellcheck source=cache.sh disable=SC1091
 source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.sh from generate_archives.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_archives.sh"; exit 1; }
 
 # ==============================================================================
 # Helper Functions for Archive Generation
@@ -100,7 +101,9 @@ _generate_main_archive_index() {
     header_content=${header_content//\{\{og_image\}\}/""}
     header_content=${header_content//\{\{twitter_image\}\}/""}
     # Add schema
-    local schema_json_ld='<script type="application/ld+json">{"@context": "https://schema.org","@type": "CollectionPage","name": "Archives","description": "'"$SITE_DESCRIPTION"'","url": "'"$SITE_URL"'/archives/","isPartOf": {"@type": "WebSite","name": "'"$SITE_TITLE"'","url": "'"$SITE_URL"'"}}</script>'
+    local url="$SITE_URL/archives/"
+    local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+        "CollectionPage" "Archives" "$SITE_DESCRIPTION" "$url" "$SITE_TITLE" "$SITE_URL" )
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
 
@@ -111,20 +114,14 @@ _generate_main_archive_index() {
 
     # Create the archives index page content
     {
-        echo "$header_content"
-        echo "<h1>${MSG_ARCHIVES:-"Archives"}</h1>"
-        echo "<div class=\"archives-list year-list\">"
+        html_insert_block 0 "${header_content}"
+        html_create_main_archive_index "START" ${MSG_ARCHIVES:-"Archives"}
 
         # Loop through years (Existing logic for Year/Month links)
         echo "$unique_years" | while IFS= read -r year; do
             [ -z "$year" ] && continue
 
-            local year_url
-            year_url=$(fix_url "/archives/$year/")
-
-            echo "    <h2><a href=\"$year_url\">$year</a></h2>"
-            # Changed class to support potential block layout for month + posts
-            echo "    <ul class=\"month-list-detailed\">" 
+            local year_url=$(fix_url "/archives/$year/")
 
             # Get unique months for this year, sorted descending by month number
             local months_in_year=""
@@ -132,6 +129,7 @@ _generate_main_archive_index() {
                 months_in_year=$(grep "^$year|" "$archive_index_file" 2>/dev/null | cut -d'|' -f2,3 | sort -t'|' -k1,1nr | uniq)
             fi
 
+            html_create_main_archive_index "ENTRY" "$year_url" "$year"
             # Add month links and potentially post lists
             echo "$months_in_year" | while IFS= read -r month_line; do
                 local month month_name
@@ -151,15 +149,9 @@ _generate_main_archive_index() {
                 local month_url
                 month_url=$(fix_url "/archives/$year/$month_idx_formatted/")
 
-                # Start the list item for the month
-                echo "        <li>"
-                # Print the month link itself
-                echo "            <a href=\"$month_url\">$current_month_name ($month_post_count)</a>"
-
                 # --- START: Add nested post list if configured ---
                 if [ "${ARCHIVES_LIST_ALL_POSTS:-false}" = true ] && [ "$month_post_count" -gt 0 ]; then
-                    echo "            <ul class=\"post-list-condensed-inline\">" # Nested list for posts
-
+                    html_create_main_archive_index "SUBENTRY" "$month_url" "$current_month_name" "$month_post_count" 1
                     local post_year post_month post_day url_path post_url
 
                     # Grep posts for this specific year and numeric month, sort REVERSE chronologically
@@ -185,24 +177,18 @@ _generate_main_archive_index() {
                         # Extract just the date part (YYYY-MM-DD)
                         local display_date=$(echo "$date" | cut -d' ' -f1)
 
-                        echo "                <li><a href=\"$post_url\">[$display_date] $title</a></li>"
+                        html_create_main_archive_index "SUBSUBENTRY" "$post_url" "$display_date" "$title"
                     done
-
-                    echo "            </ul>" # Close nested post list
+                    html_create_main_archive_index "ENDSUBENTRY" 1
+                else
+                    html_create_main_archive_index "SUBENTRY" "$month_url" "$current_month_name" "$month_post_count"
                 fi
                 # --- END: Add nested post list ---
-
-                # Close the list item for the month
-                echo "        </li>"
             done
-
-            echo "    </ul>" # End of month-list-detailed
+            html_create_main_archive_index "ENDENTRY"
         done
-
-        echo "</div>" # End of year-list div
-
-        echo "$footer_content"
-
+        html_create_main_archive_index "END" 
+        html_insert_block 1 "${footer_content}"
     } > "$archives_index_page"
 
     if((VERBOSE)); then echo -e "Generated ${GREEN}$archives_index_page${NC}"; fi
@@ -234,7 +220,10 @@ _generate_year_index() {
     header_content=${header_content//\{\{og_image\}\}/""}
     header_content=${header_content//\{\{twitter_image\}\}/""}
     # Add schema
-    local schema_json_ld='<script type="application/ld+json">{"@context": "https://schema.org","@type": "CollectionPage","name": "'"$year_page_title"'","description": "Archive of posts from '"$year"'","url": "'"$SITE_URL$year_archive_rel_url"'","isPartOf": {"@type": "WebSite","name": "'"$SITE_TITLE"'","url": "'"$SITE_URL"'"}}</script>'
+    local desc="Archive of posts from $year"
+    local url="$SITE_URL$year_archive_rel_url"
+    local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+        "CollectionPage" "$year_page_title" "$desc" "$url" "$SITE_TITLE" "$SITE_URL" )
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
     # Generate footer
@@ -244,9 +233,8 @@ _generate_year_index() {
 
     # Create the year index page content
     {
-        echo "$header_content"
-        echo "<h1>$year_page_title</h1>"
-        echo "<ul class=\"month-list\">"
+        html_insert_block 0 "${header_content}"
+        html_create_year_archive_index "START" "$year_page_title"
 
         # Get unique months for this year, sorted descending by month number
         local months_in_year=""
@@ -271,11 +259,10 @@ _generate_year_index() {
             local month_url
             month_url=$(fix_url "/archives/$year/$month_idx_formatted/")
 
-            echo "<li><a href=\"$month_url\">$current_month_name ($month_post_count)</a></li>"
+            html_create_year_archive_index "ENTRY" "$month_url" "$current_month_name" "$month_post_count"
         done
-
-        echo "</ul>"
-        echo "$footer_content"
+        html_create_year_archive_index "END"
+        html_insert_block 1 "${footer_content}"
 
     } > "$year_index_page"
 
@@ -322,7 +309,10 @@ process_single_month() {
     header_content=${header_content//\{\{og_image\}\}/""}
     header_content=${header_content//\{\{twitter_image\}\}/""}
     # Add schema
-    local schema_json_ld='<script type="application/ld+json">{"@context": "https://schema.org","@type": "CollectionPage","name": "'"$month_page_title"'","description": "Archive of posts from '"$month_name $year"'","url": "'"$SITE_URL$month_archive_rel_url"'","isPartOf": {"@type": "WebSite","name": "'"$SITE_TITLE"'","url": "'"$SITE_URL"'"}}</script>'
+    local desc="Archive of posts from $month_name $year"
+    local url="$SITE_URL$month_archive_rel_url"
+    local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+        "CollectionPage" "$month_page_title" "$desc" "$url" "$SITE_TITLE" "$SITE_URL" )
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
     # Generate footer
@@ -332,9 +322,8 @@ process_single_month() {
 
     # Create the month index page content
     {
-        echo "$header_content"
-        echo "<h1>$month_page_title</h1>"
-        echo "<div class=\"posts-list\">"
+        html_insert_block 0 "${header_content}"
+        html_create_month_archive_index "START" "$month_page_title"
 
         # Grep for posts from this specific month and year
         grep "^$year|$month_num|" "$archive_index_file" 2>/dev/null | while IFS='|' read -r _ _ _ title date lastmod filename slug image image_caption description author_name author_email; do
@@ -372,47 +361,25 @@ process_single_month() {
             # Determine author for display (with fallback)
             local display_author_name="${author_name:-${AUTHOR_NAME:-Anonymous}}"
 
-            # Use cat heredoc for multi-line article structure
-            cat << EOF
-    <article>
-        <h3><a href="${post_url}">$title</a></h3>
-        <div class="meta">${MSG_PUBLISHED_ON:-\"Published on\"} $formatted_date ${MSG_BY:-\"by\"} <strong>$display_author_name</strong></div>
-EOF
+            html_create_month_archive_index "ENTRY" "$post_url" "$title" "${MSG_PUBLISHED_ON:-\"Published on\"}" "$formatted_date" "${MSG_BY:-\"by\"}" "$display_author_name"
 
             if [ -n "$image" ]; then
                 local image_url=$(fix_url "$image")
                 local alt_text="${image_caption:-$title}"
                 local figcaption_content="${image_caption:-$title}"
-                # Use cat heredoc for figure structure
-                cat << EOF
-        <figure class="featured-image tag-image">
-            <a href="${post_url}">
-                <img src="$image_url" alt="$alt_text" />
-            </a>
-            <figcaption>$figcaption_content</figcaption>
-        </figure>
-EOF
+
+                html_create_month_archive_index "ENTRYIMAGE" "$post_url" "$image_url" "$alt_text" "$figcaption_content"
             fi
 
             if [ -n "$description" ]; then
-                # Use cat heredoc for summary structure
-                cat << EOF
-        <div class="summary">
-            $description
-        </div>
-EOF
+                html_create_month_archive_index "ENTRYSUMMARY" "$description"
             fi
 
-            # Use cat heredoc for closing article tag
-            cat << EOF
-    </article>
-EOF
-            # --- End: Card Generation Logic ---
+            html_create_month_archive_index "ENDENTRY"
         done
 
-        # Close the div instead of ul
-        echo "</div>"
-        echo "$footer_content"
+        html_create_month_archive_index "END"
+        html_insert_block 1 "${footer_content}"
 
     } > "$month_index_page"
 
@@ -523,6 +490,7 @@ generate_archive_pages() {
 
         # Explicitly re-source utils.sh just in case environment is lost (shouldn't be needed if main.sh exports correctly, but safer)
         # shellcheck source=utils.sh disable=SC1091
+        # if utils_sourced is set to 1, the file was already sourced and further content will not be reloaded
         source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to re-source utils.sh for parallel export"; return 1; }
 
         # Export necessary variables and the processing function

@@ -251,7 +251,7 @@ preload_templates() {
         fi
     fi
 
-    footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/${RSS_FILENAME:-rss.xml}" "${MSG_SUBSCRIBE_RSS:-"Subscribe via RSS"}")"
+    footer_items+="$(html_create_placeholder_footer_item 1 $depth "${SITE_URL}/${RSS_FILENAME:-rss.xml}" "${MSG_SUBSCRIBE_RSS:-"Subscribe via RSS"}" 0 )" 
     # Replace menu placeholders in templates
     HEADER_TEMPLATE=${HEADER_TEMPLATE//\{\{menu_items\}\}/"$menu_items"}
     FOOTER_TEMPLATE=${FOOTER_TEMPLATE//\{\{menu_items\}\}/"$footer_items"}
@@ -298,12 +298,12 @@ preload_templates() {
         print_info "No CUSTOM_CSS specified, skipping link."
     fi
     # Replace the placeholder in the header template
-    HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | sed "s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|")
-    # HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | \
-    # sed "/custom_css_link/ {
-    #     s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|
-    #     /^$/d 
-    # }")
+    # HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | sed "s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|")
+    HEADER_TEMPLATE=$(echo "$HEADER_TEMPLATE" | \
+    sed "/custom_css_link/ {
+        s|{{[[:space:]]*custom_css_link[[:space:]]*}}|${custom_css_tag}|
+        /^$/d 
+    }")
     # --- Handle Custom CSS --- END ---
 
     # Write primary and secondary page lists to cache files only if changed

@@ -11,6 +11,7 @@ if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gener.._index.sh: $0"
 source "$(dirname "$0")/utils.sh" || { echo >&2 "Error: Failed to source utils.sh from generate_index.sh"; exit 1; }
 # shellcheck source=cache.sh disable=SC1091
 source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.sh from generate_index.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_index.sh"; exit 1; }
 
 # Generate main index page (homepage) and paginated pages
 generate_index() {
@@ -81,32 +82,10 @@ generate_index() {
             page_header=${page_header//\{\{site_url\}\}/"$SITE_URL"}
             
             # Create WebSite schema for homepage
-            local home_url="${SITE_URL}/"
-            local schema_json_ld=""
-            local tmp_schema=$(mktemp)
-            cat > "$tmp_schema" << EOF
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "$SITE_TITLE",
-  "description": "$SITE_DESCRIPTION",
-  "url": "$home_url",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "$SITE_URL/search?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": "$SITE_TITLE",
-    "url": "$SITE_URL"
-  }
-}
-</script>
-EOF
-            schema_json_ld=$(cat "$tmp_schema")
-            rm "$tmp_schema"
+            local url="${SITE_URL}/"
+            local search="$SITE_URL/search?q={search_term_string}"
+            local schema_json_ld=$(html_create_placeholder_block_index_schema_json_ld 0 1 \
+                "WebSite" "$SITE_TITLE" "$SITE_DESCRIPTION" "$url" "$search" "$SITE_TITLE" "$SITE_URL" )
             page_header=${page_header//\{\{schema_json_ld\}\}/"$schema_json_ld"}
         else
             # For pagination pages
@@ -118,26 +97,9 @@ EOF
             page_header=${page_header//\{\{site_url\}\}/"$SITE_URL"}
             
             # Create CollectionPage schema for paginated pages
-            local schema_json_ld=""
-            local tmp_schema=$(mktemp)
-            cat > "$tmp_schema" << EOF
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "$pag_title",
-  "description": "$SITE_DESCRIPTION",
-  "url": "$SITE_URL${paginated_rel_url}",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "$SITE_TITLE",
-    "url": "$SITE_URL"
-  }
-}
-</script>
-EOF
-            schema_json_ld=$(cat "$tmp_schema")
-            rm "$tmp_schema"
+            local url="$SITE_URL${paginated_rel_url}"
+            local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+                "CollectionPage" "$pag_title" "$SITE_DESCRIPTION" "$url" "$SITE_TITLE" "$SITE_URL" )
             page_header=${page_header//\{\{schema_json_ld\}\}/"$schema_json_ld"}
         fi
         page_header=${page_header//\{\{site_description\}\}/"$SITE_DESCRIPTION"}
@@ -152,9 +114,7 @@ EOF
         page_footer=${page_footer//\{\{author_name\}\}/"$AUTHOR_NAME"}
         
         # Create the index page
-        cat > "$output_file" << EOF
-$page_header
-EOF
+        html_insert_block 0 "${page_header}" > "$output_file"
 
         # If there is an index.md, use that
         if [ -f "${PAGES_DIR}/index.md" ]; then
@@ -167,19 +127,15 @@ EOF
             content=$(tail -n +$((end_line + 1)) $input_file)
 
             html_content=$(convert_markdown_to_html "$content")
-        # echo
-        # echo "GENERATE INDEX"
-        # echo "=============="
-        # echo "$html_content"
-        # exit
+
+            html_insert_block 1 "${html_content}" >> "$output_file"
             echo "$html_content" >> $output_file
 
             if((VERBOSE)); then echo -e "${GREEN}Used custom index.md with title '$title' as the sole homepage content.${NC}"; fi
 
             # Append footer and finish for the homepage
-            cat >> "$output_file" << EOF
-$page_footer
-EOF
+            html_insert_block 1 "${page_footer}" >> "$output_file"
+
             # echo -e "Generated custom index page ${GREEN}$current_page${NC}" # Optional: Specific message
             return 0 # Successfully generated custom index page, skip post listing
         else
@@ -187,11 +143,8 @@ EOF
             
             # Only add "Latest Posts" section if there are actually posts
             if [ "$total_posts_orig" -gt 0 ]; then
-                cat >> "$output_file" << EOF
-<h1>${MSG_LATEST_POSTS:-"Latest Posts"}</h1>
-<div class="posts-list">
-EOF
-            
+                html_create_custom_index "START" "${MSG_LATEST_POSTS:-"Latest Posts"}" >> "$output_file"
+
                 # Calculate start and end indices
                 local start_index=$(( (current_page - 1) * POSTS_PER_PAGE + 1 ))
                 local end_index=$(( current_page * POSTS_PER_PAGE ))
@@ -220,67 +173,41 @@ EOF
                     fi
                     local formatted_date=$(format_date "$date" "$display_date_format")
                     local post_link="/$formatted_path/"
-                    cat >> "$output_file" << EOF
-            <article>
-                <h3><a href="$(fix_url "$post_link")">$title</a></h3>
-                <div class="meta">${MSG_PUBLISHED_ON:-"Published on"} $formatted_date${author_name:+" ${MSG_BY:-"by"} ${author_name:-$AUTHOR_NAME}"}</div>
-EOF
+                    html_create_custom_index "ENTRY" "$(fix_url "$post_link")" "$title" \
+                        "${MSG_PUBLISHED_ON:-"Published on"}" "$formatted_date" \
+                        "${MSG_BY:-"by"}" "$author_name" >> "$output_file"
+                    
                     if [ -n "$image" ]; then
                         local image_url="$image"
                         if [[ "$image" == /* ]]; then image_url="${SITE_URL}${image}"; fi
-                        cat >> "$output_file" << EOF
-                <div class="featured-image index-image">
-                    <a href="$(fix_url "$post_link")">
-                        <img src="$image_url" alt="${image_caption:-$title}" title="${image_caption:-$title}" />
-                    </a>
-                </div>
-EOF
+                        html_create_custom_index "ENTRYIMAGE" "$(fix_url "$post_link")" "$image_url" \
+                            "${image_caption:-$title}" "${image_caption:-$title}" >> "$output_file"
                     fi
                     if [ -n "$description" ]; then
-                        cat >> "$output_file" << EOF
-                <div class="summary">
-                    $description
-                </div>
-EOF
+                        html_create_custom_index "ENTRYSUMMARY" "$description" >> "$output_file"
                     fi
-                    cat >> "$output_file" << EOF
-
-            </article>
-EOF
+                    html_create_custom_index "ENDENTRY" >> "$output_file"
                 done # End of while loop reading posts
 
                 # Close the posts list div
-                cat >> "$output_file" << EOF
-</div> <!-- .posts-list -->
-EOF
+                html_create_custom_index "END" >> "$output_file"
 
                 # Pagination logic (Only needed if there were posts)
                 if [ "$total_pages" -gt 1 ]; then
-                    cat >> "$output_file" << EOF
-
-<!-- Pagination -->
-<div class="pagination">
-EOF
+                    html_create_custom_index "PAGSTART" >> "$output_file"
                     if [ "$current_page" -gt 1 ]; then
                         local prev_page=$((current_page - 1))
                         local prev_url="/"
                         if [ $prev_page -ne 1 ]; then prev_url="/page/$prev_page/"; fi
-                        cat >> "$output_file" << PAG_EOF
-    <a href="$(fix_url "$prev_url")" class="prev">&laquo; ${MSG_NEWER_POSTS:-Newer}</a>
-PAG_EOF
+                        html_create_custom_index "PAGPREV" "$(fix_url "$prev_url")" "${MSG_NEWER_POSTS:-Newer}" >> "$output_file"
                     fi
-                    cat >> "$output_file" << PAG_EOF
-    <span class="page-info">$(printf "${MSG_PAGE_INFO_TEMPLATE:-Page %d of %d}" "$current_page" "$total_pages")</span>
-PAG_EOF
+                    html_create_custom_index "PAGCURR" \
+                        "$(printf "${MSG_PAGE_INFO_TEMPLATE:-Page %d of %d}" "$current_page" "$total_pages")" >> "$output_file"
                     if [ "$current_page" -lt "$total_pages" ]; then
                         local next_page=$((current_page + 1))
-                        cat >> "$output_file" << PAG_EOF
-    <a href="$(fix_url "/page/$next_page/")" class="next">${MSG_OLDER_POSTS:-Older} &raquo;</a>
-PAG_EOF
+                        html_create_custom_index "PAGNEXT" "$(fix_url "/page/$next_page/")" "${MSG_OLDER_POSTS:-Older}" >> "$output_file"
                     fi
-                    cat >> "$output_file" << EOF
-</div>
-EOF
+                    html_create_custom_index "PAGEND" >> "$output_file"
                 fi # End pagination check
             else
                  # No index.md and no posts - display a message or leave blank?
@@ -289,9 +216,7 @@ EOF
             fi # End of if total_posts_orig > 0
 
             # Add footer (always needed in the 'else' case)
-            cat >> "$output_file" << EOF
-$page_footer
-EOF
+            html_insert_block 1 "${page_footer}" >> "$output_file"
         fi # End of if [ -f "${PAGES_DIR}/index.md" ] ... else ...
 
         # This message will now only be reached if index.md was NOT used.

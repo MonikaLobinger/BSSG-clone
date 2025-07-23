@@ -5,6 +5,7 @@
 #
 
 if ((FFF)); then echo "!!!!!!!!!!!!!!!!!!!!!!!!!! $VERBOSE gen.._authors.sh: $0"; fi
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_authors.sh"; exit 1; }
 
 # Source dependencies
 # shellcheck source=utils.sh disable=SC1091
@@ -14,6 +15,7 @@ source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.s
 # Source the feed generator script for the reusable RSS function
 # shellcheck source=generate_feeds.sh disable=SC1091
 source "$(dirname "$0")/generate_feeds.sh" || { echo >&2 "Error: Failed to source generate_feeds.sh from generate_authors.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_authors.sh"; exit 1; }
 
 # Generate author pages
 generate_author_pages() {
@@ -218,18 +220,13 @@ generate_author_pages() {
             # --- Generate Author HTML Page ---
             if [ "$rebuild_html" = true ]; then
                 mkdir -p "$(dirname "$author_page_html_file")"
-
-                # Generate author page content
                 local author_page_content=""
-                author_page_content+="<h1>${MSG_POSTS_BY:-Posts by} $author</h1>"$'\n'
-                
-                # Add RSS link if enabled
                 if [ "${ENABLE_AUTHOR_RSS:-false}" = true ]; then
-                    author_page_content+="<p><a href=\"$author_rss_rel_url\">${MSG_RSS_FEED:-RSS Feed}</a></p>"$'\n'
+                    author_page_content="$(html_create_author_page "START" "${MSG_POSTS_BY:-Posts by}" "$author" 1 "$author_rss_rel_url" "${MSG_RSS_FEED:-RSS Feed}")"
+                else
+                    author_page_content="$(html_create_author_page "START" "${MSG_POSTS_BY:-Posts by}" "$author" 0 "$author_rss_rel_url" "${MSG_RSS_FEED:-RSS Feed}")"
                 fi
-
-                # Add posts list
-                author_page_content+="<div class=\"posts-list\">"$'\n'
+                
 
                 # Sort posts by date (newest first) and generate HTML
                 local posts_html=""
@@ -257,29 +254,14 @@ generate_author_pages() {
                     # Convert to full URL with BASE_URL
                     post_url="$BASE_URL$post_url"
                     local formatted_date=$(format_date "$post_date")
+                    posts_html+="$(html_create_author_page "ENTRY" "$post_url" "$post_title" "$post_date" "$formatted_date" \
+                        "$post_description" "$post_image" "$post_image_caption" )"
                     
-                    posts_html+="<article>"$'\n'
-                    posts_html+="  <h2><a href=\"$post_url\">$post_title</a></h2>"$'\n'
-                    posts_html+="  <div class=\"meta\">"$'\n'
-                    posts_html+="    <time datetime=\"$post_date\">$formatted_date</time>"$'\n'
-                    posts_html+="  </div>"$'\n'
-                    
-                    if [ -n "$post_description" ]; then
-                        posts_html+="  <p class=\"summary\">$post_description</p>"$'\n'
-                    fi
-                    
-                    if [ -n "$post_image" ]; then
-                        posts_html+="  <div class=\"author-image\">"$'\n'
-                        posts_html+="    <img src=\"$post_image\" alt=\"$post_image_caption\" loading=\"lazy\">"$'\n'
-                        posts_html+="  </div>"$'\n'
-                    fi
-                    
-                    posts_html+="</article>"$'\n'
                 done < <(sort -t'|' -k5,5r "$author_data_file")
                 
                 author_page_content+="$posts_html"
 
-                author_page_content+="</div>"$'\n'
+                author_page_content+="$(html_create_author_page "END")"
 
                 # Generate full HTML page
                 local page_title="${MSG_POSTS_BY:-Posts by} $author"
@@ -313,20 +295,22 @@ generate_author_pages() {
                 fi
 
                 # Schema.org structured data
-                local schema_json="{\"@context\": \"https://schema.org\",\"@type\": \"CollectionPage\",\"name\": \"$page_title\",\"description\": \"$page_description\",\"url\": \"$SITE_URL$author_page_rel_url\",\"isPartOf\": {\"@type\": \"WebSite\",\"name\": \"$SITE_TITLE\",\"url\": \"$SITE_URL\"}}"
-                header_content=${header_content//\{\{schema_json_ld\}\}/"<script type=\"application/ld+json\">$schema_json</script>"}
+                local url="$SITE_URL$author_page_rel_url"
+                local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+                    "CollectionPage" "$page_title" "$page_description" "$url" "$SITE_TITLE" "$SITE_URL" )
+                header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
                 # Replace placeholders in the footer
                 local current_year=$(date +%Y)
                 footer_content=${footer_content//\{\{current_year\}\}/"$current_year"}
                 footer_content=${footer_content//\{\{author_name\}\}/"$AUTHOR_NAME"}
                 footer_content=${footer_content//\{\{all_rights_reserved\}\}/"${MSG_ALL_RIGHTS_RESERVED:-All rights reserved.}"}
-
+        
                 # Create the full HTML page
                 {
-                    echo "$header_content"
-                    echo "$author_page_content"
-                    echo "$footer_content"
+                    html_insert_block 0 "${header_content}"
+                    html_insert_block 0 "${author_page_content}"
+                    html_insert_block 1 "${footer_content}"
                 } > "$author_page_html_file"
 
                 if((VERBOSE)); then echo "Generated author page: $author_page_html_file"; fi
@@ -408,17 +392,16 @@ generate_author_pages() {
         done | sort > "${CACHE_DIR}/authors_with_counts.tmp"
 
         # Generate main authors index HTML
-        local main_content=""
-        main_content+="<h1>${MSG_ALL_AUTHORS:-All Authors}</h1>"$'\n'
-        main_content+="<div class=\"tags-list\">"$'\n' # Reuse tags styling
+        local main_content="$(html_create_authors_index_page "START" "${MSG_ALL_AUTHORS:-All Authors}")"
 
         while IFS='|' read -r author author_slug post_count; do
             if [ -n "$author" ] && [ "$post_count" -gt 0 ]; then
-                main_content+="    <a href=\"$BASE_URL/authors/$author_slug/\">$author <span class=\"tag-count\">($post_count)</span></a>"$'\n'
+                local url="$BASE_URL/authors/$author_slug/"
+                main_content+="$(html_create_authors_index_page "ENTRY" "$url" "$author" "$post_count" )"
             fi
         done < "${CACHE_DIR}/authors_with_counts.tmp"
 
-        main_content+="</div>"$'\n'
+        main_content+="$(html_create_authors_index_page "END" )"
 
         # Generate full HTML page for main authors index
         local page_title="${MSG_ALL_AUTHORS:-All Authors}"
@@ -447,8 +430,11 @@ generate_author_pages() {
         header_content=${header_content//<!-- bssg:tag_rss_link -->/}
 
         # Schema.org structured data
-        local schema_json="{\"@context\": \"https://schema.org\",\"@type\": \"CollectionPage\",\"name\": \"$page_title\",\"description\": \"List of all authors on $SITE_TITLE\",\"url\": \"$SITE_URL/authors/\",\"isPartOf\": {\"@type\": \"WebSite\",\"name\": \"$SITE_TITLE\",\"url\": \"$SITE_URL\"}}"
-        header_content=${header_content//\{\{schema_json_ld\}\}/"<script type=\"application/ld+json\">$schema_json</script>"}
+        local desc="List of all authors on $SITE_TITLE"
+        local url="$SITE_URL/authors/"
+        local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+            "CollectionPage" "$page_title" "$desc" "$url" "$SITE_TITLE" "$SITE_URL" )
+        header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
         # Replace placeholders in the footer
         local current_year=$(date +%Y)
@@ -457,9 +443,9 @@ generate_author_pages() {
         footer_content=${footer_content//\{\{all_rights_reserved\}\}/"${MSG_ALL_RIGHTS_RESERVED:-All rights reserved.}"}
 
         {
-            echo "$header_content"
-            echo "$main_content"
-            echo "$footer_content"
+            html_insert_block 0 "${header_content}"
+            html_insert_block 0 "${main_content}"
+            html_insert_block 1 "${footer_content}"
         } > "$main_authors_index_output"
 
         if((VERBOSE)); then echo "Generated main authors index: $main_authors_index_output"; fi

@@ -125,7 +125,7 @@ convert_markdown() {
             [[ -z "$tag" ]] && continue
             local tag_slug=$(echo "$tag" | tr '[:upper:]' '[:lower:]' | sed -e 's/ /-/g' -e 's/[^a-z0-9-]//g')
             if [[ -n "$tag_slug" ]]; then # Ensure tag slug is not empty
-                tags_html+=$(html_create_block_tags "ENTRY" "${SITE_URL:-}" "$tag_slug" "$tag" )
+                tags_html+=$(html_create_block_tags "ENTRY" "${SITE_URL:-}/tags/$tag_slug/" "$tag" )
             fi
         done
         tags_html+=$(html_create_block_tags "END")

@@ -104,8 +104,8 @@ convert_page() {
 
     # Remove schema if it exists, or set default schema for WebPage
     local page_full_url="${SITE_URL}${page_rel_url}" # Construct full URL
-    local schema_json_ld=$(html_create_placeholder_block_page_schema_json_ld 0 1 \
-        "$title" "$page_full_url" "$SITE_TITLE" "$SITE_URL")
+    local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+        "WebPage" "$title" "" "$page_full_url" "$SITE_TITLE" "$SITE_URL")
     header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
     # Handle image placeholders (remove for pages as they don't have featured images)

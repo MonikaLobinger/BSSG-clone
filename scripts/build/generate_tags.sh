@@ -14,6 +14,7 @@ source "$(dirname "$0")/cache.sh" || { echo >&2 "Error: Failed to source cache.s
 # Source the feed generator script for the reusable RSS function
 # shellcheck source=generate_feeds.sh disable=SC1091
 source "$(dirname "$0")/generate_feeds.sh" || { echo >&2 "Error: Failed to source generate_feeds.sh from generate_tags.sh"; exit 1; }
+source "$(dirname "$0")/../html/html.sh" || { echo >&2 "Error: Failed to source html.sh from generate_tags.sh"; exit 1; }
 
 # Generate tag pages
 generate_tag_pages() {
@@ -261,27 +262,11 @@ generate_tag_pages() {
                 fi
 
                 # Generate CollectionPage schema for tag pages
-                local schema_json_ld=""
-                local tmp_schema=$(mktemp)
-
-                cat > "$tmp_schema" << EOF
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "Posts tagged with: $tag",
-  "description": "Posts with tag: $tag",
-  "url": "$SITE_URL${tag_page_rel_url}",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "$SITE_TITLE",
-    "url": "$SITE_URL"
-  }
-}
-</script>
-EOF
-                schema_json_ld=$(cat "$tmp_schema")
-                rm "$tmp_schema"
+                local name="Posts tagged with: $tag"
+                local desc="Posts with tag: $tag"
+                local url="$SITE_URL${tag_page_rel_url}"
+                local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+                    "CollectionPage" "$name" "$desc" "$url" "$SITE_TITLE" "$SITE_URL" )
                 header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
 
                 # Remove image placeholders
@@ -293,11 +278,10 @@ EOF
                 footer_content=${footer_content//\{\{author_name\}\}/"$AUTHOR_NAME"}
 
                 # Create the tag page
-                cat > "$tag_page_html_file" << EOF
-$header_content
-<h1>${MSG_TAG_PAGE_TITLE:-"Posts tagged with"}: $tag</h1>
-<div class="posts-list">
-EOF
+                {
+                    html_insert_block 0 "${header_content}"
+                    html_create_single_tags_page "START" "${MSG_TAG_PAGE_TITLE:-"Posts tagged with"}" "$tag" 
+                } > "$tag_page_html_file"
 
                 # Add posts for this tag - use the pre-grouped data file
                 # local temp_file=$(mktemp)
@@ -341,48 +325,32 @@ EOF
                         # --- Start Debug: Check variables before appending article ---
                         #echo "DEBUGAPPEND (tag='$tag', title='$title'): Appending article HTML with link='$post_link', date='$formatted_date'" >&2
                         # --- End Debug ---
-
-                        cat >> "$tag_page_html_file" << EOF
-    <article>
-        <h3><a href="${SITE_URL}${post_link}">$title</a></h3>
-        <div class="meta">${MSG_PUBLISHED_ON:-"Published on"} $formatted_date ${MSG_BY:-"by"} <strong>$display_author_name</strong></div>
-EOF
+                        html_create_single_tags_page "ENTRY" "${SITE_URL}${post_link}" "$title" \
+                            "${MSG_PUBLISHED_ON:-"Published on"}" "$formatted_date" "${MSG_BY:-"by"}" "$display_author_name" \
+                            >> "$tag_page_html_file"
 
                         if [ -n "$image" ]; then
                             local image_url=$(fix_url "$image")
                             local alt_text="${image_caption:-$title}"
                             local figcaption_content="${image_caption:-$title}"
-                            cat >> "$tag_page_html_file" << EOF
-        <figure class="featured-image tag-image">
-            <a href="${SITE_URL}${post_link}">
-                <img src="$image_url" alt="$alt_text" />
-            </a>
-            <figcaption>$figcaption_content</figcaption>
-        </figure>
-EOF
+                            html_create_single_tags_page "ENTRYIMAGE" "${SITE_URL}${post_link}" "$image_url" "$alt_text" \
+                                "$figcaption_content">> "$tag_page_html_file"
                         fi
 
                         if [ -n "$description" ]; then
-                            cat >> "$tag_page_html_file" << EOF
-        <div class="summary">
-            $description
-        </div>
-EOF
+                            html_create_single_tags_page "ENTRYSUMMARY" "$description" >> "$tag_page_html_file"
                         fi
+                        html_create_single_tags_page "ENDENTRY" >> "$tag_page_html_file"
 
-                        cat >> "$tag_page_html_file" << EOF
-    </article>
-EOF
                     done < "$tag_specific_data_file"
                 fi
                 # rm "$temp_file"
 
                 # Close the tag page
-                cat >> "$tag_page_html_file" << EOF
-</div>
-<p><a href="${SITE_URL}/tags/">${MSG_ALL_TAGS:-"All Tags"}</a></p>
-$footer_content
-EOF
+                {
+                    html_create_single_tags_page "END" "${SITE_URL}/tags/" "${MSG_ALL_TAGS:-"All Tags"}" 
+                    html_insert_block 1 "${footer_content}"
+                } >> "$tag_page_html_file"
 
                 if((VERBOSE)); then echo -e "  Generated HTML page for: ${GREEN}$tag${NC}"; fi
             fi # End HTML generation
@@ -600,27 +568,11 @@ EOF
         header_content=${header_content//<!-- bssg:tag_rss_link -->/}
 
         # Generate CollectionPage schema for tags index
-        local schema_json_ld=""
-        local tmp_schema=$(mktemp)
-
-        cat > "$tmp_schema" << EOF
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "${MSG_ALL_TAGS:-"All Tags"}",
-  "description": "List of all tags on $SITE_TITLE",
-  "url": "$SITE_URL${tag_index_rel_url}",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "$SITE_TITLE",
-    "url": "$SITE_URL"
-  }
-}
-</script>
-EOF
-        schema_json_ld=$(cat "$tmp_schema")
-        rm "$tmp_schema"
+        local name="${MSG_ALL_TAGS:-"All Tags"}"
+        local desc="List of all tags on $SITE_TITLE"
+        local url="$SITE_URL${tag_index_rel_url}"
+        local schema_json_ld=$(html_create_placeholder_block_simple_schema_json_ld 0 1 \
+            "CollectionPage" "$name" "$desc" "$url" "$SITE_TITLE" "$SITE_URL" )
         header_content=${header_content//\{\{schema_json_ld\}\}/"$schema_json_ld"}
         header_content=${header_content//\{\{og_image\}\}/""}
         header_content=${header_content//\{\{twitter_image\}\}/""}
@@ -631,11 +583,10 @@ EOF
 
         # Create the tags index page
         mkdir -p "$(dirname "$main_tags_index_output")"
-        cat > "$main_tags_index_output" << EOF
-$header_content
-<h1>${MSG_ALL_TAGS:-"All Tags"}</h1>
-<div class="tags-list">
-EOF
+        {
+            html_insert_block 0 "${header_content}"
+            html_create_tags_index_page "START" "${MSG_ALL_TAGS:-"All Tags"}"
+        } > "$main_tags_index_output"
 
         # Add all tags to the index page
         echo "$unique_tags_lines" | while read -r tag_line; do
@@ -650,17 +601,16 @@ EOF
                    post_count=$(wc -l < "$tag_specific_data_file" | tr -d ' ')
                 fi
                 # Ensure link to individual tag page has trailing slash
-                cat >> "$main_tags_index_output" << EOF
-    <a href="${SITE_URL}/tags/$tag_url/">$tag <span class="tag-count">($post_count)</span></a>
-EOF
+                html_create_tags_index_page "ENTRY" "${SITE_URL}/tags/$tag_url/" \
+                    "$tag" "$post_count" >> "$main_tags_index_output"
             fi
         done
 
         # Close the tags index page
-        cat >> "$main_tags_index_output" << EOF
-</div>
-$footer_content
-EOF
+        {
+            html_create_tags_index_page "END"
+            html_insert_block 1 "${footer_content}"
+        } >> "$main_tags_index_output"
         if((VERBOSE)); then echo -e "Generated ${GREEN}tags/index.html${NC}"; fi
     else
         if((VERBOSE)); then echo -e "Skipping unchanged tags index ${YELLOW}(Set of tags unchanged AND output up-to-date vs common deps)${NC}"; fi # Updated message
