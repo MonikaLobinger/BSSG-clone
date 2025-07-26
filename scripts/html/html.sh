@@ -697,7 +697,7 @@ html_create_custom_index() {
     elif [[ "$segment" == "PAGNEXT" ]]; then
         local url="$2"
         local msg="$3"
-        echo "$indent2<a href=\"$url\" class=\"next\">&raquo; $msg</a>"
+        echo "$indent2<a href=\"$url\" class=\"next\">$msg &raquo;</a>"
     elif [[ "$segment" == "PAGEND" ]]; then
         echo "${indent}</div>"
     fi
