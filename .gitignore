@@ -3,9 +3,10 @@ my*.sh
 *.xxx
 Markdown.pl
 debug.txt
-config.sh.local
 .bssg_cache
 TODO.md
+output/
+env/
 CHANGELOG.md
 TOCHECK.md
 example/
