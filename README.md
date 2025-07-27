@@ -1276,6 +1276,47 @@ For more help, use the issue tracker on the project's GitHub page.
 
 ## Development
 
+### Test
+
+With the Testsuite Output of changed Scripts can be automatically compared with
+output of an other BSSG. 
+
+The Test files are in directory test, besides the softlink tst, which links to
+./test/test.sh.
+
+In this file the two directories are deteremined. The Development directory 
+is automatically set to global Variable 'devldir' as the BSSG directory which 
+contains the startedtst file. The reference (original) directory has to be set 
+to global Variable 'origdir' in ./test/test.sh  in line 8 to the original BSSG
+directory
+
+Starting command tst two same pages are created, one in 'origdir/env' and 
+'devldir/env'. The initial files are copied from 'origdir/test/testinit'. 
+In later tests prefabricated posts are copied from 'origdir/test/prefabricated'.
+Tests creates temporary output in subdirectories of 'origdir/test/output'.
+
+When starting the command tst everything in 'origdir/env' and 'devldir/env' is 
+deleted.  The output subdirectory is cleaned before a test runs.
+
+#### How test works
+The env directories 'origdir/env' and 'devldir/env' are compared whether they 
+contain the same named files. The site directories in 'origdir/env/SITENAME' and 
+'devldir/env/SITENAME' are compared deep whether they contain the same named 
+files. 
+
+All found files besides *.md5 are compared whether they are equal besides
+acceptable differences. Those are removed in copies before those copies are 
+compared:
+
+- pathnames 'devldir' or 'origdir' are changed to /DIRECTORY
+- hh:mm:ss - the minutes and seconds are changed to 59:44
+- html comments are removed
+- Newlines are added before and after { and }
+- Newlines are added before any <[a-z] and any </[a-z]
+- Leading and trailing blanks are removed
+- Empty lines are removed
+
+
 ### Scripts
 #### Benchmark
 scripts/benchmark.sh
@@ -1416,6 +1457,7 @@ oder
 <h2>Unter</h2>
 <p>Text</p>
 ```
+
 
 ## Author and License
 

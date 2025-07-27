@@ -11,9 +11,6 @@ vout "=========" "Loading check_site.sh ========================================
         exit
     fi
 #
-# Cleaning up
-    rm -f "$outputdir/*"
-#
 # :: Succeeds if site para1  are identical besides path names in $origdir and $devldir
 check_site() {
     start_function "$FUNCNAME"
