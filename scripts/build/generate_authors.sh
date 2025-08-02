@@ -230,6 +230,7 @@ generate_author_pages() {
 
                 # Sort posts by date (newest first) and generate HTML
                 local posts_html=""
+                local author_name author_slug_inner author_email post_title post_date post_lastmod post_filename post_slug post_image post_image_caption post_description
                 while IFS='|' read -r author_name author_slug_inner author_email post_title post_date post_lastmod post_filename post_slug post_image post_image_caption post_description; do
                     # Construct post URL using URL_SLUG_FORMAT (same logic as generate_posts.sh)
                     local post_url=""
@@ -328,6 +329,7 @@ generate_author_pages() {
                 
                 # Read and format author post data for RSS generation
                 local author_post_data=""
+                local author_name author_slug author_email title date lastmod filename post_slug image image_caption description
                 if [ -f "$author_data_file" ]; then
                     # Transform author data format to RSS format and sort by date (newest first)
                     # Author format: Author|Slug|Email|Title|Date|LastMod|Filename|PostSlug|Image|ImageCaption|Description

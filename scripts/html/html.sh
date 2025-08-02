@@ -305,17 +305,19 @@ export -f html_create_block_image
 html_create_final_page() {
     local title="$1"
     local content="$2"
-    local depth=3 depth2=$((depth+1)) 
-    local indent=$(blanks $depth) indent2=$(blanks $depth2)
+    local depth=3 depth2=$((depth+1)) depth3=$((depth+2)) 
+    local indent=$(blanks $depth) indent2=$(blanks $depth2) indent3=$(blanks $depth3)
 
     new_line 1
     echo "$indent<article class=\"page\">"
     echo "${indent2}<h1>$title</h1>"
+    echo "${indent2}<div class=\"page-content\">"
     if [ -n  "$content" ]; then
         new_line 1
-        echo "$indent2<!-- BSSGBLOCK CONTENT -->"
-        echo "$(indent_lines $depth2 "$content")"
+        echo "$indent3<!-- BSSGBLOCK CONTENT -->"
+        echo "$(indent_lines $depth3 "$content")"
     fi
+    echo "${indent2}</div>"
     echo "$indent</article>"
 }
 export -f html_create_final_page

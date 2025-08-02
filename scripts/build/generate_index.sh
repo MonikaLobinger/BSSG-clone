@@ -119,6 +119,7 @@ generate_index() {
         # If there is an index.md, use that
         if [ -f "${PAGES_DIR}/index.md" ]; then
             local input_file="${PAGES_DIR}/index.md"
+            local content
             local title=$(parse_metadata "$input_file" "title")
             local start_line=$(grep -n "^---$" "$input_file" | head -1 | cut -d: -f1)
             local end_line=$(grep -n "^---$" "$input_file" | head -2 | tail -1 | cut -d: -f1)

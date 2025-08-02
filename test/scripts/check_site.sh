@@ -1,46 +1,45 @@
 #!/usr/bin/env bash
+if (( ! _check_site_sourced )); then
+_check_site_sourced=1
 #
 # Sources
     . ./test/scripts/_helpers.sh
+    . ./test/scripts/check_environment.sh
 #
 vout "=========" "Loading check_site.sh ================================================="
 #
-# Check starting conditions
-    if [ ! -d "$outputdir" ]; then
-        error "$outputdir does not exist"
-        exit
-    fi
-#
-# :: Succeeds if site para1  are identical besides path names in $origdir and $devldir
+# :: Succeeds if site para1  are identical besides path names in $ORIGDIR and $DEVLDIR
 check_site() {
-    start_function "$FUNCNAME"
+    start_function "$FUNCNAME $1"
 
-    if [ ! -d "$outputdir" ]; then
-        error "$outputdir does not exist"
+    check_environment
+
+    if [ ! -d "$DIFFDIR" ]; then
+        error "$DIFFDIR does not exist"
         exit 2
     fi
 
     local site=$1
     local status=0
 
-        command  "rm -rf $outputdir/$site"
-    rm -rf "$outputdir/$site"
-        command  "mkdir $outputdir/$site"
-    mkdir "$outputdir/$site"
+        command  "rm -rf $DIFFDIR/$site"
+    if((!DRY)); then rm -rf "$DIFFDIR/$site"; fi
+        command  "mkdir $DIFFDIR/$site"
+    if((!DRY)); then mkdir "$DIFFDIR/$site"; fi
 
-    treediff "$origdir/env/$site" "$devldir/env/$site" "$outputdir/$site"
+    treediff "$ORIGDIR/env/$site" "$DEVLDIR/env/$site" "$DIFFDIR/$site"
 
     if(($?)); then
         status=1
     fi
     
-    push "$devldir/env/$site"
+    push "$DEVLDIR/env/$site"
     for entry in $( find . -type f); do 
         if [[ "${entry##*.}" == "md5" ]]; then 
             vout "SKIPPING" "$entry"
             continue; 
         fi
-        filediff "$origdir/env/$site" "$devldir/env/$site" "$entry" "$outputdir/$site"
+        filediff "$ORIGDIR/env/$site" "$DEVLDIR/env/$site" "$entry" "$DIFFDIR/$site"
         if(($?)); then 
             status=1
         fi
@@ -48,9 +47,10 @@ check_site() {
     pop
 
     if((!status)); then
-        success "Site \"$devldir/env/$site\" is ok"
+        success "Site \"$DEVLDIR/env/$site\" is ok"
     fi
     end_function
     return $status
-}
+  }
 #
+fi # _check_site_sourced

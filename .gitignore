@@ -5,8 +5,9 @@ Markdown.pl
 debug.txt
 .bssg_cache
 TODO.md
-output/
+differ/
 env/
+errors/
 CHANGELOG.md
 TOCHECK.md
 example/

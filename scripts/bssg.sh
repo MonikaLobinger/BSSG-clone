@@ -29,7 +29,7 @@ while [[ $# -gt 0 ]]; do
         FFF=1
         shift # past argument
         ;;
-    -s|--silent) 
+    -S|--silent) 
         VERBOSE=0
         shift # past argument
         ;;

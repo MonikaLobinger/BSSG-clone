@@ -38,12 +38,12 @@ determine_editor # sets VI_FALLBACK, VI_MESSAGE and EDITOR
 
 # Function for writing the markup template to file $1
 fill_page_markup_template() {
-    output_path="$1"
-    title="$2"
-    date="$3"
-    slug="$4"
-    secondary_mode="$5"
-    initial_content="$6"
+    local output_path="$1"
+    local title="$2"
+    local date="$3"
+    local slug="$4"
+    local secondary_mode="$5"
+    local initial_content="$6"
 
     cat > "$output_path" << EOF
 ---
@@ -133,7 +133,8 @@ create_page() {
         edit_file "$draft_file"
         exit 0
     fi
-    
+
+    local title
     # Get page title
     echo $VOPT "${YELLOW}Enter page title:${NC}"
     read -r title
@@ -142,7 +143,7 @@ create_page() {
         echo -e "${RED}Error: Title cannot be empty${NC}"
         exit 1
     fi
-    
+
     # Generate slug
     local slug
     slug=$(generate_slug "$title")
@@ -196,7 +197,7 @@ create_page() {
     # Build site if not a draft
     if [ "$draft_mode" = false ]; then
         if ((VERBOSE)); then echo "New page created. Performing full site rebuild (clean + force)..."; fi
-        if ! scripts/build/main.sh --clean-output --force-rebuild; then
+        if ! ./scripts/build/main.sh --clean-output --force-rebuild; then
             echo -e "${RED}Error: Failed to build the site after creating the page.${NC}"
             exit 1
         fi
@@ -209,7 +210,7 @@ create_page() {
 # Function to edit a file
 edit_file() {
     local file="$1"
-    
+ 
     if ((VERBOSE)); then 
         $EDITOR "$file"
     else

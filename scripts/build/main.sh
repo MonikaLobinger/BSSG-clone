@@ -212,7 +212,7 @@ export BSSG_CONFIG_CHANGED_STATUS
 # --- Add check for CLEAN_OUTPUT influencing FORCE_REBUILD --- START ---
 if [ "${CLEAN_OUTPUT:-false}" = true ]; then
     if [ "${FORCE_REBUILD:-false}" != true ]; then
-        echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"
+        if((VERBOSE)); then echo -e "${YELLOW}Clean output requested (--clean-output), forcing rebuild (--force-rebuild)...${NC}"; fi
         FORCE_REBUILD=true
         export FORCE_REBUILD # Ensure the variable is exported if changed here
     fi
@@ -653,5 +653,6 @@ fi
 BUILD_END_TIME=$(date +%s)
 BUILD_DURATION=$((BUILD_END_TIME - BUILD_START_TIME))
 if((VERBOSE)); then echo "------------------------------------------------------"; fi
-echo -e "${GREEN}Build process completed in ${BUILD_DURATION} seconds.${NC}"
+if((VERBOSE)); then echo -e "${GREEN}Build process completed in ${BUILD_DURATION} seconds.${NC}"; fi
+echo -e "${GREEN}Build process completed in ${BUILD_DURATION} seconds.${NC}" > ~/bssg_duration.txt
 exit 0 

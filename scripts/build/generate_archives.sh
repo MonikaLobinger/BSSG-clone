@@ -116,6 +116,7 @@ _generate_main_archive_index() {
     {
         html_insert_block 0 "${header_content}"
         html_create_main_archive_index "START" ${MSG_ARCHIVES:-"Archives"}
+        local year month month_name
 
         # Loop through years (Existing logic for Year/Month links)
         echo "$unique_years" | while IFS= read -r year; do
@@ -146,6 +147,7 @@ _generate_main_archive_index() {
                 local month_idx_formatted=$(printf "%02d" "$((10#$month))")
                 local month_var_name="MSG_MONTH_$month_idx_formatted"
                 local current_month_name=${!month_var_name:-$month_name}
+                local title date filename slug author_name author_email
                 local month_url
                 month_url=$(fix_url "/archives/$year/$month_idx_formatted/")
 
@@ -319,6 +321,7 @@ process_single_month() {
     local footer_content="$FOOTER_TEMPLATE"
     footer_content=${footer_content//\{\{current_year\}\}/$(date +%Y)}
     footer_content=${footer_content//\{\{author_name\}\}/"$AUTHOR_NAME"}
+    local title date lastmod filename slug image image_caption description author_name author_email
 
     # Create the month index page content
     {

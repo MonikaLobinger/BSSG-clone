@@ -182,6 +182,7 @@ preload_templates() {
 
     # Add primary pages to menu
     for page in "${primary_pages[@]}"; do
+        local title url
         IFS='|' read -r title url _ _ <<< "$page" # Ignore date and source file for menu
 
         # Extract path part from the URL (relative to SITE_URL)

@@ -68,12 +68,12 @@ usage() {
 
 # Function for writing the markup template to file $1
 fill_post_markup_template() {
-    output_path="$1"
-    title="$2"
-    post_tags="$3"
-    display_date="$4"
-    slug="$5"
-    initial_content="$6"
+    local output_path="$1"
+    local title="$2"
+    local post_tags="$3"
+    local display_date="$4"
+    local slug="$5"
+    local initial_content="$6"
 
     cat > "$output_path" << EOF
 ---
@@ -95,12 +95,12 @@ EOF
 
 # Function for writing the html template to file $1
 fill_post_html_template() {
-    output_path="$1"
-    title="$2"
-    post_tags="$3"
-    display_date="$4"
-    slug="$5"
-    initial_content="$6"
+    local output_path="$1"
+    local title="$2"
+    local post_tags="$3"
+    local display_date="$4"
+    local slug="$5"
+    local initial_content="$6"
 
     cat > "$output_path" << EOF
 <!DOCTYPE html>
@@ -162,6 +162,7 @@ interactive_post() {
     fi
 
     # Get post title
+    local title
     echo $VOPT "${YELLOW}Enter post title:${NC}";
     read -r title
 

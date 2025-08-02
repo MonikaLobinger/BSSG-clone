@@ -1,43 +1,45 @@
 #!/usr/bin/env bash
+if (( ! _check_environment_sourced )); then
+_check_environment_sourced=1
 #
 # Sources
     . ./test/scripts/_helpers.sh
 #
 vout "=========" "Loading check_environment.sh =========================================="
 #
-# :: Succeeds if $origdir/env and $devldir/env are identical besides path names
+# :: Succeeds if $ORIGDIR/env and $DEVLDIR/env are identical besides path names
 check_environment() {
     start_function "$FUNCNAME"
 
-    if [ ! -d "$outputdir" ]; then
-        error "$outputdir does not exist"
+    if [ ! -d "$DIFFDIR" ]; then
+        error "$DIFFDIR does not exist"
         exit 2
     fi
-    if [ ! -d "$origdir/env" ]; then
-        error "$origdir/env does not exist"
+    if [ ! -d "$ORIGDIR/env" ]; then
+        error "$ORIGDIR/env does not exist"
         exit 2
     fi
-    if [ ! -d "$devldir/env" ]; then
-        error "$devldir/env does not exist"
+    if [ ! -d "$DEVLDIR/env" ]; then
+        error "$DEVLDIR/env does not exist"
         exit 2
     fi
 
     local status=0
 
-        command  "rm -rf $outputdir/env"
-    rm -rf "$outputdir/env"
-        command  "mkdir $outputdir/env"
-    mkdir "$outputdir/env"
+        command  "rm -rf $DIFFDIR/env"
+    if((!DRY)); then rm -rf "$DIFFDIR/env"; fi
+        command  "mkdir $DIFFDIR/env"
+    if((!DRY)); then mkdir "$DIFFDIR/env"; fi
 
-    dirdiff "$origdir/env" "$devldir/env" "$outputdir/env"
+    dirdiff "$ORIGDIR/env" "$DEVLDIR/env" "$DIFFDIR/env"
 
     if(($?)); then
         status=1
     fi
 
-    push "$devldir/env"
+    push "$DEVLDIR/env"
     for entry in $( find . -maxdepth 1 -type f); do 
-        filediff "$origdir/env" "$devldir/env" "$entry" "$outputdir/env"
+        filediff "$ORIGDIR/env" "$DEVLDIR/env" "$entry" "$DIFFDIR/env"
         if(($?)); then 
             status=1
         fi
@@ -45,9 +47,10 @@ check_environment() {
     pop
     
     if((!status)); then
-        success "Base Environment \"$devldir/env\" is ok"
+        success "Base Environment \"$DEVLDIR/env\" is ok"
     fi
     end_function
     return $status
-}
+  }
 #
+fi # _check_environment_sourced

@@ -109,6 +109,7 @@ generate_pages_index() {
     html_create_pages_index "START" "${MSG_ALL_PAGES:-"All Pages"}" >> "$pages_index"
 
     # Add all secondary pages to the index (using the reconstructed array)
+    local title url
     for page in "${temp_secondary_pages[@]}"; do
         IFS='|' read -r title url _ <<< "$page" # Ignore date for menu
         html_create_pages_index "ENTRY" "$url" "$title" >> "$pages_index"

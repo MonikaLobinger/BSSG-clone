@@ -7,20 +7,21 @@ vout "=========" "Loading setup_sites.sh =======================================
 #
 # :: 
 setup_site() {
+    local initial_files="$2"
     start_function "$FUNCNAME $1 initial_files"
+    ((SETUP_COUNTER++))
 
-    initial_files="$2"
-    if [ ! -d "$devldir/env" ]; then
-        error "\"$devldir/env\" does not exist"
+    if [ ! -d "$DEVLDIR/env" ]; then
+        error "\"$DEVLDIR/env\" does not exist"
         exit 2
     fi
-    if [ ! -d "$devldir/test/testinit" ]; then
-        error "\"$devldir/test/testinit\" does not exist"
+    if [ ! -d "$DEVLDIR/test/testinit" ]; then
+        error "\"$DEVLDIR/test/testinit\" does not exist"
         exit 2
     fi
     for initial_file in $initial_files; do 
-        if [ ! -f "$devldir/test/testinit/$initial_file" ]; then
-            error "\"$devldir/test/testinit/$initial_file\" does not exist"
+        if [ ! -f "$DEVLDIR/test/testinit/$initial_file" ]; then
+            error "\"$DEVLDIR/test/testinit/$initial_file\" does not exist"
             exit 2
         fi
     done
@@ -28,22 +29,18 @@ setup_site() {
     local site="$1"
     local status=0
 
-        command  "rm -rf $devldir/env/$site"
-    rm -rf "$devldir/env/$site"
-        command  "cp -r $devldir/test/testinit $devldir/env/$site"
-    cp -r "$devldir/test/testinit" "$devldir/env/$site"
-        command  "sed --in-place 's|testinit|'$site'|' $devldir/env/$site/config.sh.local"
-    sed --in-place 's|test/testinit|env/'$site'|' "$devldir/env/$site/config.sh.local"
+    create_recursive_only "$DEVLDIR/test/testinit" "$ORIGDIR/env/$site" "$initial_files"
+        command  "sed --in-place 's|testinit|'$site'|' $ORIGDIR/env/$site/config.sh.local"
+    if((!DRY)); then sed --in-place 's|'$DEVLDIR'|'$ORIGDIR'|' "$ORIGDIR/env/$site/config.sh.local"; fi
+        command  "sed --in-place 's|test/testinit|env/'$site'|' $ORIGDIR/env/$site/config.sh.local"
+    if((!DRY)); then sed --in-place 's|test/testinit|env/'$site'|' "$ORIGDIR/env/$site/config.sh.local"; fi
 
-        command  "rm -rf $origdir/env/$site"
-    rm -rf "$origdir/env/$site"
-        command  "cp -r $origdir/test/testinit $origdir/env/$site"
-    cp -r "$devldir/env/$site" "$origdir/env/$site"
-        command  "sed --in-place 's|testinit|'$site'|' $origdir/env/$site/config.sh.local"
-    sed --in-place 's|'$devldir'|'$origdir'|' "$origdir/env/$site/config.sh.local"
+    create_recursive_only "$DEVLDIR/test/testinit" "$DEVLDIR/env/$site" "$initial_files"
+        command  "sed --in-place 's|testinit|'$site'|' $DEVLDIR/env/$site/config.sh.local"
+    if((!DRY)); then sed --in-place 's|test/testinit|env/'$site'|' "$DEVLDIR/env/$site/config.sh.local"; fi
 
     if((!status)); then
-        success "Created \"$origdir/env/$site\" and \"$devldir/env/$site\""
+        success "Created \"$ORIGDIR/env/$site\" and \"$DEVLDIR/env/$site\""
     fi
     end_function
     return $status

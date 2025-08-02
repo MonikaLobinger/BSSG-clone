@@ -92,6 +92,7 @@ restore_backup() {
     else
         echo -en "${YELLOW}This will overwrite existing files! Are you sure? (y/N)${NC}"
     fi
+    local confirm
     read -r confirm
 
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
@@ -272,6 +273,7 @@ list_backups() {
     echo -e "--\t----\t\t----\t\t----\t\t----"
 
     local counter=1
+    local file
     find "$BACKUP_DIR" -maxdepth 1 -name 'bssg_*.tar.gz' -printf '%T@ %p\n' | \
         sort -nr | \
         cut -d' ' -f2- | \

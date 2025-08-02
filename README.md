@@ -275,7 +275,7 @@ Global Options:
   --fff, -f                    # Print line when a script is executed or sourced
   --verbose, -v                # Increase number of information lines
                                # Can be set repeatedly
-  --silent, -s                 # Show no information output at all (besides questions)
+  --silent, -S                 # Show no information output at all (besides questions)
                                # If --verbose and --silent are given, the latter wins
 Commands:
   post [-html] [draft_file]    # Interactive: Create/edit post/draft, prompt for title, open editor $EDITOR.
@@ -1298,6 +1298,12 @@ Tests creates temporary output in subdirectories of 'origdir/test/output'.
 When starting the command tst everything in 'origdir/env' and 'devldir/env' is 
 deleted.  The output subdirectory is cleaned before a test runs.
 
+#### Seeing build time
+The test suite redirects all output to dev/null. To see build duration time
+following line has to be added at end of 'origdir'/scripts/build/main.sh:
+```
+  echo -e "${GREEN}Build process completed in ${BUILD_DURATION} seconds.${NC}" > ~/bssg_duration.txt
+```
 #### How test works
 The env directories 'origdir/env' and 'devldir/env' are compared whether they 
 contain the same named files. The site directories in 'origdir/env/SITENAME' and 
@@ -1305,7 +1311,7 @@ contain the same named files. The site directories in 'origdir/env/SITENAME' and
 files. 
 
 All found files besides *.md5 are compared whether they are equal besides
-acceptable differences. Those are removed in copies before those copies are 
+acceptable differences. Those are removed in copies before the copies are 
 compared:
 
 - pathnames 'devldir' or 'origdir' are changed to /DIRECTORY
@@ -1316,6 +1322,26 @@ compared:
 - Leading and trailing blanks are removed
 - Empty lines are removed
 
+#### Correction in BSSG Version 0.32.0
+There is an error in 'origdir'/scripts/build/generate_posts.sh. The tests will
+only succeed if this error is corrected.
+
+Replace
+'''
+  \"image\": {
+    \"@type\": \"ImageObject\",
+    \"url\": \"$image_url\"
+  }}")
+'''
+with
+'''
+  \"image\": {
+    \"@type\": \"ImageObject\",
+    \"url\": \"$image_url\"
+  \}}")
+'''
+in 'origdir'/scripts/build/generate_posts.sh
+(The difference is added backslash in the last of the four code lines above)
 
 ### Scripts
 #### Benchmark

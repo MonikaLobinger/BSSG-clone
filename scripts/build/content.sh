@@ -120,6 +120,7 @@ extract_metadata() {
         
         # Run awk and read results
         local parsed_data
+        local title date lastmod tags slug image image_caption description author_name author_email
         parsed_data=$(awk -f - "$file" <<'EOF'
         BEGIN {
             in_fm = 0;

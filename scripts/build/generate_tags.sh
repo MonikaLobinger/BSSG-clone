@@ -288,12 +288,13 @@ generate_tag_pages() {
                 # awk -F'|' -v tag="$tag" -v url="$tag_url" '$1 == tag && $2 == url' "$tags_index_file" > "$temp_file"
 
                 # Read directly from the pre-grouped file
+                local post_line
                 if [ -s "$tag_specific_data_file" ]; then # Check if file not empty
                     while IFS= read -r post_line; do
                         if [ -z "$post_line" ]; then continue; fi
                         # echo "DEBUG (process_tag for '$tag'): Processing post_line: $post_line" >&2 # Removed
 
-                        local _ _ title date lastmod filename slug image image_caption description author_name author_email
+                        local title date lastmod filename slug image image_caption description author_name author_email
                         IFS='|' read -r _ _ title date lastmod filename slug image image_caption description author_name author_email <<< "$post_line"
 
                         # Create slug-based URL path

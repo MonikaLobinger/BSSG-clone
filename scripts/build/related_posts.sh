@@ -72,6 +72,7 @@ compute_related_posts() {
     # Convert current tags to array for comparison
     IFS=',' read -ra current_tags_array <<< "$current_tags"
     local current_tags_clean=()
+    local tag
     for tag in "${current_tags_array[@]}"; do
         tag=$(echo "$tag" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')  # Trim whitespace
         if [[ -n "$tag" ]]; then
@@ -86,7 +87,7 @@ compute_related_posts() {
     
     # Process all posts and calculate similarity scores
     local temp_results=$(mktemp)
-    
+    local file filename title date lastmod tags slug image image_caption description author_name author_email    
     while IFS='|' read -r file filename title date lastmod tags slug image image_caption description author_name author_email; do
         # Skip current post
         if [[ "$slug" == "$current_slug" ]]; then
@@ -195,6 +196,7 @@ invalidate_related_posts_cache_for_tags() {
     
     # Read modified tags into array
     local modified_tags=()
+    local tag
     while IFS= read -r tag; do
         if [[ -n "$tag" ]]; then
             modified_tags+=("$tag")
@@ -206,6 +208,7 @@ invalidate_related_posts_cache_for_tags() {
     fi
     
     echo -e "${YELLOW}Invalidating related posts cache for posts with modified tags...${NC}"
+    local file filename title date lastmod tags slug image image_caption description author_name author_email
     
     # Find posts that have any of the modified tags and remove their cache
     while IFS='|' read -r file filename title date lastmod tags slug image image_caption description author_name author_email; do

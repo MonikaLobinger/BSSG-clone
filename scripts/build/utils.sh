@@ -280,6 +280,7 @@ run_parallel() {
 
     local job_count=0
     local pids=()
+    local cmd
 
     # Read commands from stdin
     while read -r cmd; do
