@@ -23,6 +23,8 @@ echo "========= Starting tests =================================================
         export LOCAL_SERVER
     SCNDS=0
         export SCNDS
+    MINUTES=0
+        export MINUTES
     LOG_DIR="${testdir}/errors"
         export LOG_DIR
     LOG_FILE="${LOG_DIR}/errors.log"
@@ -301,38 +303,6 @@ setup_clean_environment() {
     if((!DRY)); then mkdir $DEVLDIR/env; fi
     ((SETUP_COUNTER++))
   }
-# Structure
-  # test_scenario : "work" "commit" "push" "deploy" "manual" "time"
-  # "work" contained in "commit" contained in "push" contained in "deploy"
-  # "manual" and "time" are extra.
-  # With "manual" one test case can be marked temporarily during development.
-  # Test cases marked with "time" should only call test command time_build.
-  #
-  # test_suite
-  #     test_case
-  #     ...
-  #     test_case
-  #         test_command call
-  #         ...
-  #         test_command call 
-  # 
-  # test_suite has two meanings:
-  # - It contains all test_cases - in this meaning there exists only one
-  # - It runs with specific configuration settings - those are many
-  #
-  # A test_case is some test command calls put together, e.g. building after 
-  #    posting 
-  # Each case has a scenario assigned - it will only run when the called 
-  # scenario is equal or higher the own scenario
-  # Test cases are realized as functions. If the name of the function begins 
-  # with "case_" and is at directly at the beginning of a line, the test_case
-  # will be called automatically (using eval) when tst is called.
-  #
-  # test_command (e.g. test_post) has two meanings
-  # - the command definition in test files, e.g command_post.sh - only one
-  # - the call of the command with arguments - those are many
-  #
-  # 
 #
 # :: Prints Header line for test outputs
 print_output_header_line() {
@@ -376,7 +346,7 @@ set_configuration() {
     fi
     local bg="$Wheat1"
     bg="$none"
-    out " [CONFIG]" "$bg$BOLD$(fill "$idx $key" ' ') $NC" "$bg$BOLD"
+    out " [CONFIG]" "$bg$BOLD$(fill "$idx $key: $value" ' ') $NC" "$bg$BOLD"
   }
 #
 # ::
@@ -436,7 +406,7 @@ run_suite() {
 #
 # :: run
     LONG_ERROR_OUTPUT=0
-    #ERROR_OUTPUT=0
+    ERROR_OUTPUT=0
     begin_testing
     cfgs="$selected_configurations"
     while [[ "${cfg}" != "${cfgs}" ]]; do cfg=${cfgs%%|*}; cfgs=${cfgs#*|}

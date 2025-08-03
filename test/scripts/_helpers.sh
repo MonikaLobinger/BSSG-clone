@@ -269,14 +269,14 @@ error() {
 #
 # :: Echos yellow WARNING mark  and then para1 to stdout if VERBOSE
 warning() {
-    if((VERBOSE)); then
+    if((!DRY && VERBOSE)); then
         echo -e "$(mark [WARNING] $YELLOW)$1" >&1
     fi
   }
 #
 # :: Echos green SUCCESS mark  and then para1 to stdout if VERBOSE
 success() {
-    if((VERBOSE)); then
+    if((!DRY && VERBOSE)); then
         echo -e "$(mark [SUCCESS] $GREEN)$1" >&1
     fi
   }
@@ -370,8 +370,11 @@ header() {
 #
 # :: Echos blue COMMAND mark and then para1  to stdout if VERBOSE>1
 command() {
+    local dry=$DRY
+    local no_dry=$2
+    if((no_dry)); then dry=0; fi 
     if((VERBOSE && VERBOSE>=FUNCTION_DEPTH)); then
-        if((DRY)); then
+        if((dry)); then
             echo -e "$(mark [DRY] $BLUE)$1" >&1
         else
             echo -e "$(mark [COMMAND] $BLUE)$1" >&1
@@ -408,7 +411,7 @@ remove_files_beside() {
     local stay
 
     push "$dir"
-        command  "find . -type f"
+        command  "find . -type f" 1
     for file in $(find . -type f); do 
         stay=0
         for file_to_stay in $files_to_stay; do 
@@ -436,8 +439,8 @@ create_recursive_only() {
 
         command  "rm -rf $to"
     if((!DRY)); then rm -rf "$to"; fi
-        command  "cp -r $from $to"
-    if((!DRY)); then cp -r "$from" "$to"; fi
+        command  "cp -r $from $to" 1
+    cp -r "$from" "$to"
     remove_files_beside "$to" "$files"
 
     end_function
@@ -474,15 +477,22 @@ change_time_globals_depending_on_extension() {
     local extensions=" md "
     if [[ "$extensions" == *" $ext "* ]]; then
         ((SCNDS++))
-        if ((SCNDS>59)); then SCNDS=0; fi
+        if ((SCNDS>59)); then 
+            SCNDS=0
+            ((MINUTES++))
+            if ((SCNDS>59)); then 
+                MINUTES=0
+            fi
+        fi
     fi
 }
 #
-# :: replaces minutes in date strings (hh:mm:ss) with 59 and seconds with SCNDS
+# :: replaces minutes in date strings (hh:mm:ss) with MINUTES and seconds with SCNDS
 unify_time() {
     local file="$1"
     local scnds="$(printf -- '%02d' $SCNDS)"
-    sed -i 's|\([0-9]\{2\}:\)\([0-9]\{2\}:\)\([0-9]\{2\}\)|\159:'$scnds'|g' "$file"
+    local minutes="$(printf -- '%02d' $MINUTES)"
+    sed -i 's|\([0-9]\{2\}:\)\([0-9]\{2\}:\)\([0-9]\{2\}\)|\1'$minutes':'$scnds'|g' "$file"
 }
 #
 # :: replaces pattern with replacement
@@ -605,8 +615,9 @@ filediff() {
     change_time_globals_depending_on_extension $file
 
     push "$origdir"
-        command "sed '/# DIFF_OK/d' $file > $_orig"
+        command "sed '/# DIFF_OK/d' $file > $_orig" 1
     sed '/# DIFF_OK/d' "$file" > "$_orig"
+    if((!DRY)); then 
         nl_before_after    "$_orig" "{"
         nl_before_after    "$_orig" "}"
         nl_before          "$_orig" "<[a-z]"
@@ -618,11 +629,13 @@ filediff() {
         remove_from_file   "$_orig" '<!--.*-->'
         trim_in_file       "$_orig"
         remove_empty_lines "$_orig"
+    fi
     pop
 
     push "$devldir"
-        command "sed '/# DIFF_OK/d' $file > $_devl"
+        command "sed '/# DIFF_OK/d' $file > $_devl" 1
     sed '/# DIFF_OK/d' "$file" > "$_devl"
+    if((!DRY)); then 
         nl_before_after    "$_devl" "{"
         nl_before_after    "$_devl" "}"
         nl_before          "$_devl" "<[a-z]"
@@ -634,6 +647,7 @@ filediff() {
         remove_from_file   "$_devl" '<!--.*-->'
         trim_in_file       "$_devl"
         remove_empty_lines "$_devl"
+    fi
     pop
     #
         command  "diff --ignore-trailing-space --ignore-space-change --ignore-blank-lines [FORMATOPTS]' $(trim1 $_orig) $(trim1 $_devl) > $(trim1 $_diff)"
@@ -688,12 +702,12 @@ treediff() {
         return $status
     fi
     push "$origdir"
-        command  "tree -ap . > $_orig"
+        command  "tree -ap . > $_orig" 1
     tree -ap . > "$_orig"
     pop
 
     push "$devldir"
-        command "tree -ap . > $_devl"
+        command "tree -ap . > $_devl" 1
     tree -ap . > "$_devl"
     pop
     #
@@ -747,12 +761,12 @@ dirdiff() {
         return $status
     fi
     push "$origdir"
-        command  "ls -1AF . > $_orig"
+        command  "ls -1AF . > $_orig" 1
     ls -1AF . > "$_orig"
     pop
 
     push "$devldir"
-        command "ls -1AF . > $_devl"
+        command "ls -1AF . > $_devl" 1
     ls -1AF . > "$_devl"
     pop
     #

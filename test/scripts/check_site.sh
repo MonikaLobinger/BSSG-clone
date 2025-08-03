@@ -24,8 +24,8 @@ check_site() {
 
         command  "rm -rf $DIFFDIR/$site"
     if((!DRY)); then rm -rf "$DIFFDIR/$site"; fi
-        command  "mkdir $DIFFDIR/$site"
-    if((!DRY)); then mkdir "$DIFFDIR/$site"; fi
+        command  "mkdir $DIFFDIR/$site" 1
+    mkdir -p "$DIFFDIR/$site"
 
     treediff "$ORIGDIR/env/$site" "$DEVLDIR/env/$site" "$DIFFDIR/$site"
 
